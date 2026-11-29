@@ -115,11 +115,12 @@ function validateUpdates(body) {
 
   // ASSIGNEE
   if (
-    "assignedTo" in body &&
-    !isValidObjectId(body.assignedTo)
-  ) {
-    return "Invalid assignee ID.";
-  }
+  "assignedTo" in body &&
+  body.assignedTo !== null &&
+  !isValidObjectId(body.assignedTo)
+) {
+  return "Invalid assignee ID.";
+}
 
   // PROJECT ID
   if (
@@ -549,60 +550,71 @@ export async function PATCH(request, { params }) {
       );
     }
 
-    // ========================================
-    // PROJECT TASK REASSIGNMENT
-    // ========================================
+  
+// ========================================
+// PROJECT TASK REASSIGNMENT
+// ========================================
 
-    if ("assignedTo" in body) {
-      if (
-        !project ||
-        (role !== "owner" && role !== "admin")
-      ) {
-        return NextResponse.json(
-          { message: "You cannot reassign this task." },
-          { status: 403 }
-        );
-      }
+if ("assignedTo" in body) {
+  // Only project owners and admins can reassign tasks.
+  if (role !== "owner" && role !== "admin") {
+    return NextResponse.json(
+      {
+        message: "Only project owners and admins can reassign tasks.",
+      },
+      { status: 403 }
+    );
+  }
 
-      const isMember =
-        project.ownerId?.toString() === body.assignedTo ||
-        project.members?.some(
-          (member) =>
-            member.userId?.toString() === body.assignedTo
-        );
+  // Allow null for unassignment.
+  // Otherwise, verify the new assignee belongs to this project.
+  if (body.assignedTo !== null) {
+    const isMember =
+      project.ownerId?.toString() === body.assignedTo ||
+      project.members?.some(
+        (member) =>
+          member.userId?.toString() === body.assignedTo
+      );
 
-      if (!isMember) {
-        return NextResponse.json(
-          {
-            message:
-              "Assignee must be a member of this project.",
-          },
-          { status: 400 }
-        );
-      }
+    if (!isMember) {
+      return NextResponse.json(
+        {
+          message: "Assignee must be a member of this project.",
+        },
+        { status: 400 }
+      );
     }
+  }
+}
 
     // ========================================
     // PREPARE UPDATES
     // ========================================
 
-    const updates = {};
+   
+const updates = {};
 
-    for (const [key, value] of Object.entries(body)) {
-      if (key === "title" || key === "description") {
-        updates[key] = value.trim();
-      } else if (key === "dueDate") {
-        updates.dueDate = value || null;
-      } else if (key === "projectId") {
-        updates.projectId = value
-          ? new ObjectId(value)
-          : null;
-      } else if (key === "assignedTo") {
-        updates.assignedTo = new ObjectId(value);
-      } else {
-        updates[key] = value;
-      }
-    }
+for (const [key, value] of Object.entries(body)) {
+  if (key === "title" || key === "description") {
+    updates[key] = value.trim();
+  } else if (key === "priority") {
+    updates.priority = value;
+  } else if (key === "status") {
+    updates.status = value;
+  } else if (key === "dueDate") {
+    updates.dueDate = value || null;
+  } else if (key === "projectId") {
+    updates.projectId = value
+      ? new ObjectId(value)
+      : null;
+  } else if (key === "assignedTo") {
+    updates.assignedTo = value
+      ? new ObjectId(value)
+      : null;
+  }
+}
+
+    
 
     // ========================================
     // WORKSPACE ID

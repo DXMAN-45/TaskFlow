@@ -35,6 +35,7 @@ const editableFields = [
   "color",
   "deadline",
   "archived",
+  "memberIds",
 ];
 
 // ============================================
@@ -138,10 +139,160 @@ function validateUpdates(body) {
       return "Invalid deadline.";
     }
   }
-
-  return null;
+if (
+  "memberIds" in body &&
+  (!Array.isArray(body.memberIds) ||
+    body.memberIds.some(
+      (id) =>
+        typeof id !== "string" ||
+        !ObjectId.isValid(id)
+    ))
+) {
+  return "Invalid project members.";
 }
 
+if (
+  "memberIds" in body &&
+  new Set(body.memberIds).size !== body.memberIds.length
+) {
+  return "Duplicate project members are not allowed.";
+}
+  return null;
+}
+async function buildUpdatedProjectMembers({
+  db,
+  project,
+  workspaceId,
+  memberIds,
+}) {
+  const ownerId = project.ownerId.toString();
+
+  // The owner is always retained, regardless of the submitted list.
+const selectedIds = [
+  ...new Set(
+    memberIds
+      .map((id) => id.toLowerCase())
+      .filter((id) => id !== ownerId.toLowerCase())
+  ),
+];
+
+  const selectedObjectIds = selectedIds.map(
+    (id) => new ObjectId(id)
+  );
+
+  // Every selected user must belong to the active workspace.
+  const workspaceMembers = await db
+    .collection("workspaceMembers")
+    .find({
+      workspaceId,
+      userId: { $in: selectedObjectIds },
+    })
+    .toArray();
+
+  if (workspaceMembers.length !== selectedObjectIds.length) {
+    return {
+      error:
+        "One or more selected users are not members of this workspace.",
+    };
+  }
+
+  const existingMembers = Array.isArray(project.members)
+    ? project.members
+    : [];
+
+  const existingMemberMap = new Map(
+    existingMembers.map((member) => [
+      member.userId.toString(),
+      member,
+    ])
+  );
+
+  const selectedIdSet = new Set(selectedIds);
+
+  // Identify members being removed.
+  const removedIds = existingMembers
+    .filter(
+      (member) =>
+        member.userId.toString() !== ownerId &&
+        !selectedIdSet.has(member.userId.toString())
+    )
+    .map((member) => member.userId.toString());
+
+  // Do not remove anyone who still has tasks assigned to them.
+  if (removedIds.length > 0) {
+    const removedObjectIds = removedIds.map(
+      (id) => new ObjectId(id)
+    );
+
+    const assignedTasks = await db
+      .collection("tasks")
+      .find({
+        projectId: project._id,
+        assignedTo: {
+          $in: [
+            ...removedObjectIds,
+            ...removedIds,
+          ],
+        },
+      })
+      .limit(1)
+      .toArray();
+
+    if (assignedTasks.length > 0) {
+      return {
+        error:
+          "One or more members still have assigned tasks. Reassign or unassign their tasks before removing them.",
+        status: 409,
+      };
+    }
+  }
+
+  // Preserve the owner's existing member record and role.
+  let ownerMember = existingMemberMap.get(ownerId);
+
+  if (!ownerMember) {
+    const ownerUser = await db.collection("users").findOne({
+      _id: project.ownerId,
+    });
+
+    ownerMember = {
+      userId: project.ownerId,
+      name: ownerUser?.name || "Project owner",
+      role: "owner",
+      joinedAt: project.createdAt || new Date(),
+    };
+  } else {
+    ownerMember = {
+      ...ownerMember,
+      role: "owner",
+    };
+  }
+
+  const updatedMembers = [
+    ownerMember,
+    ...workspaceMembers.map((workspaceMember) => {
+      const id = workspaceMember.userId.toString();
+      const existingMember = existingMemberMap.get(id);
+
+      // Keep existing project roles and joined dates.
+      if (existingMember) {
+        return existingMember;
+      }
+
+      // Newly added members start with the member role.
+      return {
+        userId: workspaceMember.userId,
+        name: workspaceMember.name || "Workspace member",
+        role: "member",
+        joinedAt: new Date(),
+      };
+    }),
+  ];
+
+  return {
+    members: updatedMembers,
+  };
+}
 // ============================================
 // ACTIVE WORKSPACE
 // ============================================
@@ -334,21 +485,46 @@ export async function PATCH(request, { params }) {
       );
     }
 
-    const updates = {};
+const updates = {};
 
-    for (const [key, value] of Object.entries(body)) {
-      if (key === "name") {
-        updates.name = value.trim();
-      } else if (key === "description") {
-        updates.description = value.trim();
-      } else if (key === "category") {
-        updates.category = value.trim() || "Other";
-      } else if (key === "deadline") {
-        updates.deadline = value || null;
-      } else {
-        updates[key] = value;
-      }
-    }
+// Handle project membership separately.
+if ("memberIds" in body) {
+  const membershipResult = await buildUpdatedProjectMembers({
+    db,
+    project,
+    workspaceId,
+    memberIds: body.memberIds,
+  });
+
+  if (membershipResult.error) {
+    return NextResponse.json(
+      { message: membershipResult.error },
+      { status: membershipResult.status || 400 }
+    );
+  }
+
+  updates.members = membershipResult.members;
+}
+
+// Handle normal project fields.
+for (const [key, value] of Object.entries(body)) {
+  if (key === "memberIds") {
+    continue;
+  }
+
+  if (key === "name") {
+    updates.name = value.trim();
+  } else if (key === "description") {
+    updates.description = value.trim();
+  } else if (key === "category") {
+    updates.category = value.trim() || "Other";
+  } else if (key === "deadline") {
+    updates.deadline = value || null;
+  } else {
+    updates[key] = value;
+  }
+}
+
 
     updates.updatedAt = new Date();
 

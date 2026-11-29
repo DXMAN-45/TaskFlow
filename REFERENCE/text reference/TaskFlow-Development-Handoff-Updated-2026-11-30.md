@@ -1160,3 +1160,253 @@ from **"Current project/task integration work"**. The next action is to
 inspect the latest `app/api/projects/[projectId]/route.js` and implement
 safe project-member editing, then update the edit modal. Keep the user's
 step-by-step workflow and wait for test results after each stage.
+
+
+------------------------------------------------------------------------
+
+# 17. Latest progress update --- 30 November 2026
+
+**This section is the newest source of truth for the current UI work and
+supersedes the older resume prompt where they conflict.** The previous
+27 November history and project/task integration notes remain intact.
+
+## Current focus: Dashboard and Account Settings
+
+### Dashboard (`/dashboard`)
+
+-   The Dashboard page was redesigned using the user's selected
+    **blended, role-aware overview** direction.
+-   The replacement `DashboardClient.js` was provided as complete
+    copyable code. It is intended to use real TaskFlow data rather than
+    hardcoded demonstration tasks or fictional activity entries.
+-   The dashboard reads:
+    -   `GET /api/tasks`
+    -   `GET /api/projects`
+    -   `GET /api/auth/session`
+    -   Optional workspace/member/invitation data from:
+        -   `GET /api/workspaces`
+        -   `GET /api/workspaces/members`
+        -   `GET /api/invitations/received`
+-   Dashboard task filtering follows the existing Tasks page rule:
+    -   Project tasks are included in "My Tasks" when assigned to the
+        current user.
+    -   Personal tasks are included when created by the current user.
+-   It includes personal task metrics, task filters/search, project
+    overview, progress, upcoming deadlines, overdue items, team context,
+    invitation notifications, and loading/error/empty states.
+-   Task creation and editing intentionally remain on `/tasks`; the
+    dashboard links there rather than introducing a second,
+    independently-maintained task workflow.
+-   The user added a clickable profile area in the dashboard header.
+    **The correct Settings route is `/setting` (singular), not
+    `/settings`.** The user says this route reference has already been
+    corrected in the dashboard.
+-   A build parsing error occurred near lines 985-987 in
+    `app/dashboard/DashboardClient.js`. Inspection of the uploaded file
+    found that the newly added User profile block was followed by
+    leftover duplicate JSX from the previous profile markup: a second
+    `workspaceRole` paragraph and extra closing `</div>` tags.
+    The user was given the exact correction: remove the duplicate old
+    paragraph and its extra closing tags, keeping only the proper
+    enclosing close for the header's right-side container.
+-   **Do not claim the dashboard build is passing yet.** The user has
+    not provided a build result after applying the correction.
+
+### Current Account Settings page
+
+-   The route is **`app/setting/page.js`**, serving `/setting`.
+-   It is currently a Server Component that:
+    -   Uses `getServerSession(authOptions)`.
+    -   Redirects unauthenticated users to `/login`.
+    -   Loads the authenticated user from MongoDB database `taskflow`,
+        collection `users`.
+    -   Displays Profile Information (name, email, TaskFlow user ID).
+    -   Displays Google and GitHub connection status.
+    -   Uses `Sidebar` and `Sidebarmob`.
+-   The user's current Settings page source was supplied and inspected.
+    Its MongoDB projection currently includes `googleId`, `githubId`,
+    and `githubUsername`; profile name/email are read from the session.
+-   Preserve the product decision from the earlier checkpoint:
+    Account Settings is for personal profile, security, and connected
+    sign-in accounts. Workspace management stays in the dedicated
+    Workspaces area; do not integrate `WorkspaceSettings` into this
+    personal Settings page.
+
+## New feature: custom profile avatar
+
+The user wants TaskFlow users to be able to upload a custom profile
+picture from Account Settings.
+
+### Agreed behavior / design direction
+
+-   Redesign the Settings page to feel more complete while preserving
+    the TaskFlow visual identity: white surfaces, cool slate background,
+    indigo accents, and restrained styling.
+-   Keep the page personal-account focused.
+-   Profile section should have:
+    -   Large avatar preview.
+    -   Change photo action.
+    -   Preview selected image before saving.
+    -   Save photo and cancel actions.
+    -   Remove custom photo action, only when a custom photo exists.
+    -   Image validation feedback and upload/error/success states.
+    -   Existing profile name, email, and TaskFlow user ID.
+-   Keep Google/GitHub connected account status section.
+-   Proposed accepted image formats: JPEG/JPG, PNG, WebP.
+-   Proposed max image size: 5 MB.
+-   Avatar fallback priority:
+    1. Custom TaskFlow avatar (`avatarUrl`).
+    2. Original OAuth/provider image (`image`).
+    3. User initials when no image is available.
+-   Store the custom image separately so uploading/removing a custom
+    avatar never overwrites the original Google/GitHub image.
+
+### Proposed storage approach
+
+Cloudinary was recommended for image storage and delivery. The proposed
+MongoDB fields on each `users` document are:
+
+```js
+{
+  avatarUrl: "https://res.cloudinary.com/...",
+  avatarPublicId: "taskflow/avatars/USER_ID",
+  avatarUpdatedAt: new Date()
+}
+```
+
+The existing `image` field remains the original provider image/fallback.
+
+Proposed Cloudinary configuration environment variables in `.env.local`:
+
+```env
+CLOUDINARY_CLOUD_NAME=your_cloud_name
+CLOUDINARY_API_KEY=your_api_key
+CLOUDINARY_API_SECRET=your_api_secret
+```
+
+Keep `CLOUDINARY_API_SECRET` server-side only. Do not use a
+`NEXT_PUBLIC_` prefix for Cloudinary secrets.
+
+### Proposed implementation files
+
+These changes have been drafted in conversation but **have not yet been
+confirmed as pasted, integrated, or tested in the repository**:
+
+1.  `lib/cloudinary.js`
+    -   Configure the Cloudinary Node.js SDK with server-only
+        environment variables.
+2.  `app/api/profile/avatar/route.js`
+    -   `POST`: authenticate the current session, validate image type
+        and size, verify the file signature, upload to Cloudinary, and
+        store `avatarUrl`, `avatarPublicId`, and `avatarUpdatedAt` on
+        only the authenticated user's MongoDB document.
+    -   `DELETE`: authenticate the current session, unset only those
+        custom-avatar fields, and attempt to delete the Cloudinary asset.
+    -   Proposed runtime: Node.js.
+    -   Proposed asset folder: `taskflow/avatars`.
+    -   Proposed public ID: authenticated user's MongoDB ID.
+3.  `app/component/settings/ProfileSettings.js`
+    -   Client component for avatar preview, file selection, upload,
+        cancel, remove, loading, validation, and feedback states.
+    -   Uses the `/api/profile/avatar` POST/DELETE endpoints.
+4.  `app/setting/page.js`
+    -   Replace/extend existing server page to read the user's
+        `avatarUrl` and original `image` in addition to existing account
+        fields, then pass safe profile data to `ProfileSettings`.
+    -   Keep Google/GitHub connection indicators.
+5.  `lib/authOptions.js`
+    -   Preserve all existing provider and account-linking behavior.
+    -   Extend JWT/session callbacks to expose the custom avatar before
+        the original provider photo.
+    -   Credentials `authorize()` currently returns `{ id, name, email }`;
+        the proposed update also returns the user's existing provider
+        `image` as a fallback.
+    -   On session, expose `session.user.avatarUrl` and set
+        `session.user.image` using custom avatar first, then provider
+        image, then the available token picture.
+    -   Keep the MongoDB user ID in `session.user.id`.
+    -   Preserve the strict rule: do not automatically link an existing
+        account merely because an OAuth provider email matches.
+
+### Implementation caution / review items
+
+-   The user's actual `lib/authOptions.js` was pasted into the
+    conversation and reviewed. It includes Credentials, Google, GitHub,
+    a `signIn` callback that resolves/creates TaskFlow users, and JWT
+    session strategy. It currently sets only `session.user.id` in the
+    session callback; the custom-avatar extension is not yet applied.
+-   The provided callback draft queries MongoDB for the authenticated
+    user so that newly uploaded/removed custom avatar fields can be
+    reflected in the JWT/session. Verify the behavior for Credentials,
+    Google, and GitHub sign-in before considering it complete.
+-   New OAuth users currently store the provider image in `users.image`
+    during account creation. Existing OAuth accounts may already have
+    their provider image saved. Do not replace this field with the
+    custom avatar.
+-   The upload API must never accept a user ID from the client to decide
+    which account to update. Use the authenticated session ID only.
+-   Never expose Cloudinary API secrets to client code.
+-   Validate actual file content as well as the MIME type; a MIME type
+    string alone is not sufficient.
+-   Consider upload/DB failure cleanup and Cloudinary deletion failures.
+    The database should not be left pointing at a missing newly-uploaded
+    image. If an old Cloudinary image is overwritten using the same
+    public ID, be aware that rollback semantics differ from uploading to
+    a new ID.
+-   After upload and after removal, verify session refresh behavior.
+    `router.refresh()` refreshes Server Components but does not
+    necessarily refetch the client-side NextAuth session. Test the
+    dashboard header and any component reading `useSession()`; add a
+    session update/refresh mechanism if required.
+-   The current workspace members API response documented earlier
+    exposes `userId`, `name`, `email`, `workspaceRole`; it does not yet
+    include `avatarUrl`. Once the upload feature works, update relevant
+    safe API responses and UI components to show the custom avatar
+    across dashboard, workspace/team members, projects, and task
+    assignees. Do not expose private user fields.
+-   Do not claim Cloudinary is configured, the avatar endpoint exists,
+    or the feature works until the user has applied the changes and
+    confirmed tests.
+-   Before implementation, inspect the latest `lib/authOptions.js`,
+    current Settings page, and any profile/session consumers if they
+    have changed since this checkpoint.
+
+## Exact point where work paused
+
+The user said they had to leave and asked to save the current process in
+this handoff for a later continuation.
+
+**The next task is to implement and test the custom profile avatar and
+Settings page redesign.** Start from the proposed Cloudinary design above,
+but first confirm which drafted files/changes the user has already
+pasted into Codespaces. Do not assume any of the avatar code is already
+in the repository.
+
+Recommended sequence when resuming:
+
+1.  Ask for/inspect the latest `lib/authOptions.js` only if it has
+    changed since the copy supplied in this conversation; otherwise use
+    the known pasted version.
+2.  Confirm Cloudinary account credentials are available in the user's
+    local `.env.local` (never ask the user to paste the API secret into
+    chat).
+3.  Install `cloudinary` and add `lib/cloudinary.js`.
+4.  Implement and test `POST`/`DELETE /api/profile/avatar`.
+5.  Add the `ProfileSettings` client component and replace
+    `app/setting/page.js`.
+6.  Extend NextAuth JWT/session callbacks while preserving Credentials,
+    Google, GitHub, and no-auto-link-by-email behavior.
+7.  Test upload, page refresh, sign-out/sign-in, removal, and provider
+    image fallback for Credentials, Google, and GitHub accounts as
+    applicable.
+8.  Synchronize custom avatar URLs into workspace member/project/task
+    API payloads and relevant UI components.
+9.  Run `npm run build`; record the build as passing only after the user
+    shares the result.
+
+The user's working preferences remain: Codespaces at
+`/workspaces/TaskFlow`, `main` only, relative imports when practical,
+the user applies code changes, complete copyable code when requested,
+and a step-by-step workflow with tests/build output after each stage.
+
+------------------------------------------------------------------------

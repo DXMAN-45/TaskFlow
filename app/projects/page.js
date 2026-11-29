@@ -231,9 +231,8 @@ function canManageProject(project, currentUserId) {
 function StatusBadge({ status }) {
   return (
     <span
-      className={`inline-flex items-center rounded-full px-2.5 py-1 text-xs font-semibold ${
-        statusStyles[status] || statusStyles["Not started"]
-      }`}
+      className={`inline-flex items-center rounded-full px-2.5 py-1 text-xs font-semibold ${statusStyles[status] || statusStyles["Not started"]
+        }`}
     >
       {status}
     </span>
@@ -243,9 +242,8 @@ function StatusBadge({ status }) {
 function PriorityBadge({ priority }) {
   return (
     <span
-      className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-semibold ${
-        priorityStyles[priority] || priorityStyles.Medium
-      }`}
+      className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-semibold ${priorityStyles[priority] || priorityStyles.Medium
+        }`}
     >
       <Flag size={11} />
       {priority}
@@ -260,15 +258,14 @@ function ProjectAvatars({ members = [], max = 3 }) {
         <div
           key={member.userId}
           title={`${member.name} · ${member.role}`}
-          className={`-ml-2 flex h-8 w-8 items-center justify-center rounded-full border-2 border-white text-[10px] font-bold first:ml-0 ${
-            [
+          className={`-ml-2 flex h-8 w-8 items-center justify-center rounded-full border-2 border-white text-[10px] font-bold first:ml-0 ${[
               "bg-indigo-100 text-indigo-700",
               "bg-purple-100 text-purple-700",
               "bg-sky-100 text-sky-700",
               "bg-emerald-100 text-emerald-700",
               "bg-amber-100 text-amber-700",
             ][index % 5]
-          }`}
+            }`}
         >
           {getInitials(member.name || "Member")}
         </div>
@@ -522,6 +519,7 @@ export default function ProjectsPage() {
 
   const [showProjectModal, setShowProjectModal] = useState(false);
   const [showTaskModal, setShowTaskModal] = useState(false);
+  const [editingTaskId, setEditingTaskId] = useState(null);
   const [showDetailsModal, setShowDetailsModal] = useState(false);
 
   const [selectedProject, setSelectedProject] = useState(null);
@@ -535,8 +533,8 @@ export default function ProjectsPage() {
   const [deleteTaskTarget, setDeleteTaskTarget] = useState(null);
 
   const [workspaceMembers, setWorkspaceMembers] = useState([]);
-const [selectedMemberIds, setSelectedMemberIds] = useState([]);
-const [membersLoading, setMembersLoading] = useState(false);
+  const [selectedMemberIds, setSelectedMemberIds] = useState([]);
+  const [membersLoading, setMembersLoading] = useState(false);
 
   const refreshData = useCallback(async () => {
     const [projectsResponse, tasksResponse, sessionResponse] = await Promise.all([
@@ -628,51 +626,52 @@ const [membersLoading, setMembersLoading] = useState(false);
     });
   }, []);
 
-useEffect(() => {
-  if (!showProjectModal || editingId) return;
+  useEffect(() => {
+    if (!showProjectModal) return;
 
-  let active = true;
+    let active = true;
 
-  const fetchWorkspaceMembers = async () => {
-    try {
-      setMembersLoading(true);
+    const fetchWorkspaceMembers = async () => {
+      try {
+        setMembersLoading(true);
 
-      const response = await fetch("/api/workspaces/members", {
-        cache: "no-store",
-      });
+        const response = await fetch("/api/workspaces/members", {
+          cache: "no-store",
+        });
 
-      const data = await response.json();
+        const data = await response.json();
 
-      if (!response.ok) {
-        throw new Error(
-          data.message || "Unable to load workspace members."
-        );
+        if (!response.ok) {
+          throw new Error(
+            data.message || "Unable to load workspace members."
+          );
+        }
+
+        if (active) {
+          setWorkspaceMembers(
+            (data.members || []).filter(
+              (member) =>
+                editingId || member.userId !== currentUser.id
+            )
+          );
+        }
+      } catch (error) {
+        if (active) {
+          notify(error.message);
+        }
+      } finally {
+        if (active) {
+          setMembersLoading(false);
+        }
       }
+    };
 
-      if (active) {
-        setWorkspaceMembers(
-          (data.members || []).filter(
-            (member) => member.userId !== currentUser.id
-          )
-        );
-      }
-    } catch (error) {
-      if (active) {
-        notify(error.message);
-      }
-    } finally {
-      if (active) {
-        setMembersLoading(false);
-      }
-    }
-  };
+    fetchWorkspaceMembers();
 
-  fetchWorkspaceMembers();
-
-  return () => {
-    active = false;
-  };
-}, [showProjectModal, editingId, currentUser.id]);
+    return () => {
+      active = false;
+    };
+  }, [showProjectModal, editingId, currentUser.id]);
 
   useEffect(() => {
     let active = true;
@@ -760,13 +759,13 @@ useEffect(() => {
   };
 
   // CREATE / EDIT PROJECT
-const startCreateProject = () => {
-  setProjectForm(defaultProjectForm);
-  setSelectedMemberIds([]);
-  setEditingId(null);
-  setShowProjectModal(true);
-  setOpenMenu(null);
-};
+  const startCreateProject = () => {
+    setProjectForm(defaultProjectForm);
+    setSelectedMemberIds([]);
+    setEditingId(null);
+    setShowProjectModal(true);
+    setOpenMenu(null);
+  };
   const startEditProject = (project) => {
     if (!canManageProject(project, currentUser.id)) {
       notify("Only project owners and admins can edit this project.");
@@ -800,18 +799,18 @@ const startCreateProject = () => {
           method: editingId ? "PATCH" : "POST",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({
-  ...projectForm,
-  name,
-  ...(editingId ? {} : { memberIds: selectedMemberIds }),
-}),
+            ...projectForm,
+            name,
+            memberIds: selectedMemberIds,
+          }),
         }
       );
       const data = await response.json();
-     if (!response.ok) {
-  throw new Error(
-    data.message || data.error || "Could not save project."
-  );
-}
+      if (!response.ok) {
+        throw new Error(
+          data.message || data.error || "Could not save project."
+        );
+      }
 
       await refreshData();
       setShowProjectModal(false);
@@ -893,6 +892,8 @@ const startCreateProject = () => {
       return;
     }
 
+    setEditingTaskId(null);
+
     setTaskForm({
       ...defaultTaskForm,
       assignedTo: selectedProject.members?.[0]?.userId || "",
@@ -900,7 +901,30 @@ const startCreateProject = () => {
 
     setShowTaskModal(true);
   };
+  // OPEN TASK FOR EDITING — OWNER / ADMIN ONLY
+  const startEditTask = (task) => {
+    if (!selectedProject || !canManageProject(selectedProject, currentUser.id)) {
+      notify("Only project owners and admins can edit tasks.");
+      return;
+    }
 
+    setEditingTaskId(task.id);
+
+    setTaskForm({
+      title: task.title || "",
+      description: task.description || "",
+      assignedTo: task.assignedTo || "",
+      priority: task.priority || "Medium",
+      dueDate: task.dueDate || "",
+    });
+
+    setShowTaskModal(true);
+  };
+  const closeTaskModal = () => {
+  setShowTaskModal(false);
+  setEditingTaskId(null);
+  setTaskForm(defaultTaskForm);
+};
   const handleCreateProjectTask = async (event) => {
     event.preventDefault();
     if (!selectedProject || !canCreateTask(selectedProject, currentUser.id)) {
@@ -941,7 +965,74 @@ const startCreateProject = () => {
       setSaving(false);
     }
   };
+  // UPDATE PROJECT TASK — OWNER / ADMIN ONLY
+  const handleEditProjectTask = async (event) => {
+    event.preventDefault();
 
+    if (
+      !selectedProject ||
+      !editingTaskId ||
+      !canManageProject(selectedProject, currentUser.id)
+    ) {
+      notify("You do not have permission to edit this task.");
+      return;
+    }
+
+    const title = taskForm.title.trim();
+
+    if (!title) {
+      notify("Task title is required.");
+      return;
+    }
+
+    const validAssignee =
+      !taskForm.assignedTo ||
+      selectedProject.members?.some(
+        (member) => member.userId === taskForm.assignedTo
+      ) ||
+      selectedProject.ownerId === taskForm.assignedTo;
+
+    if (!validAssignee) {
+      notify("Choose a member of this project or leave it unassigned.");
+      return;
+    }
+
+    setSaving(true);
+
+    try {
+      const response = await fetch(`/api/tasks/${editingTaskId}`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          title,
+          description: taskForm.description.trim(),
+          assignedTo: taskForm.assignedTo || null,
+          priority: taskForm.priority,
+          dueDate: taskForm.dueDate || null,
+        }),
+      });
+
+      const data = await response.json();
+
+      if (!response.ok) {
+        throw new Error(
+          data.error || data.message || "Could not update task."
+        );
+      }
+
+      await refreshData();
+
+      setShowTaskModal(false);
+      setEditingTaskId(null);
+      setTaskForm(defaultTaskForm);
+
+      notify("Task updated successfully.");
+    } catch (error) {
+      notify(error.message || "Could not update task.");
+    } finally {
+      setSaving(false);
+    }
+  };
   // UPDATE TASK STATUS — OWNER / ADMIN ONLY
   const updateTaskStatus = async (taskId, nextStatus) => {
     if (!selectedProject || !canManageProject(selectedProject, currentUser.id)) {
@@ -1007,7 +1098,7 @@ const startCreateProject = () => {
         (project) => getProjectStatus(project) === "In progress"
       ).length,
       color: "bg-blue-500",
-          },
+    },
     {
       label: "Completed",
       count: activeProjectsList.filter(
@@ -1162,11 +1253,10 @@ const startCreateProject = () => {
                   <div
                     className="h-full rounded-full bg-indigo-600 transition-all duration-500"
                     style={{
-                      width: `${
-                        totalTasks
+                      width: `${totalTasks
                           ? (completedTasks / totalTasks) * 100
                           : 0
-                      }%`,
+                        }%`,
                     }}
                   />
                 </div>
@@ -1286,11 +1376,10 @@ const startCreateProject = () => {
                       onClick={() => setViewMode("grid")}
                       aria-label="Grid view"
                       aria-pressed={viewMode === "grid"}
-                      className={`flex h-8 w-9 items-center justify-center rounded-lg transition ${
-                        viewMode === "grid"
+                      className={`flex h-8 w-9 items-center justify-center rounded-lg transition ${viewMode === "grid"
                           ? "bg-indigo-50 text-indigo-600"
                           : "text-slate-400 hover:bg-slate-50"
-                      }`}
+                        }`}
                     >
                       <LayoutGrid size={17} />
                     </button>
@@ -1300,11 +1389,10 @@ const startCreateProject = () => {
                       onClick={() => setViewMode("list")}
                       aria-label="List view"
                       aria-pressed={viewMode === "list"}
-                      className={`flex h-8 w-9 items-center justify-center rounded-lg transition ${
-                        viewMode === "list"
+                      className={`flex h-8 w-9 items-center justify-center rounded-lg transition ${viewMode === "list"
                           ? "bg-indigo-50 text-indigo-600"
                           : "text-slate-400 hover:bg-slate-50"
-                      }`}
+                        }`}
                     >
                       <List size={18} />
                     </button>
@@ -1321,19 +1409,18 @@ const startCreateProject = () => {
                       : filter === "Archived"
                         ? projects.filter((project) => project.archived).length
                         : projects.filter(
-                            (project) => getProjectStatus(project) === filter
-                          ).length;
+                          (project) => getProjectStatus(project) === filter
+                        ).length;
 
                   return (
                     <button
                       key={filter}
                       type="button"
                       onClick={() => setActiveFilter(filter)}
-                      className={`flex shrink-0 items-center gap-2 rounded-lg px-3 py-2 text-xs font-semibold transition ${
-                        activeFilter === filter
+                      className={`flex shrink-0 items-center gap-2 rounded-lg px-3 py-2 text-xs font-semibold transition ${activeFilter === filter
                           ? "bg-indigo-600 text-white"
                           : "bg-slate-50 text-slate-500 hover:bg-slate-100"
-                      }`}
+                        }`}
                     >
                       {filter}
                       <span className="opacity-70">{count}</span>
@@ -1399,10 +1486,9 @@ const startCreateProject = () => {
                         className="flex flex-col gap-4 rounded-xl border border-slate-100 p-4 transition hover:border-indigo-200 hover:bg-slate-50/50 sm:flex-row sm:items-center"
                       >
                         <div
-                          className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-xl ${
-                            (projectColors[project.color] ||
+                          className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-xl ${(projectColors[project.color] ||
                               projectColors.indigo).icon
-                          }`}
+                            }`}
                         >
                           <FolderKanban size={21} />
                         </div>
@@ -1489,8 +1575,8 @@ const startCreateProject = () => {
           className="fixed inset-0 z-[100] flex items-center justify-center overflow-y-auto bg-slate-950/50 p-4 backdrop-blur-sm"
           onMouseDown={(event) => {
             if (event.target === event.currentTarget) {
-                            setShowProjectModal(false);
-            }
+    setShowProjectModal(false);
+  }
           }}
         >
           <div className="my-auto w-full max-w-lg rounded-2xl bg-white p-5 shadow-2xl sm:p-7">
@@ -1646,84 +1732,91 @@ const startCreateProject = () => {
                 </div>
               </div>
 
-{!editingId && (
-  <div className="rounded-xl border border-slate-200 p-4">
-    <div className="mb-3 flex items-center justify-between gap-2">
-      <div>
-        <h4 className="text-sm font-semibold text-slate-800">
-          Project members
-        </h4>
-        <p className="mt-1 text-xs text-slate-400">
-          Select workspace members to collaborate.
-        </p>
-      </div>
+              <div className="rounded-xl border border-slate-200 p-4">
+                <div className="mb-3 flex items-center justify-between gap-2">
+                  <div>
+                    <h4 className="text-sm font-semibold text-slate-800">
+                      Project members
+                    </h4>
+                    <p className="mt-1 text-xs text-slate-400">
+                      Select workspace members to collaborate.
+                    </p>
+                  </div>
 
-      <span className="rounded-full bg-indigo-50 px-2.5 py-1 text-xs font-semibold text-indigo-600">
-        {selectedMemberIds.length} selected
-      </span>
-    </div>
+                  <span className="rounded-full bg-indigo-50 px-2.5 py-1 text-xs font-semibold text-indigo-600">
+                    {selectedMemberIds.length} selected
+                  </span>
+                </div>
 
-    <div className="max-h-52 space-y-2 overflow-y-auto">
-      {membersLoading ? (
-        <p className="py-4 text-center text-sm text-slate-400">
-          Loading workspace members...
-        </p>
-      ) : workspaceMembers.length === 0 ? (
-        <p className="py-4 text-center text-sm text-slate-400">
-          No other workspace members available.
-        </p>
-      ) : (
-        workspaceMembers.map((member) => {
-          const checked = selectedMemberIds.includes(member.userId);
+                <div className="max-h-52 space-y-2 overflow-y-auto">
+                  {membersLoading ? (
+                    <p className="py-4 text-center text-sm text-slate-400">
+                      Loading workspace members...
+                    </p>
+                  ) : workspaceMembers.length === 0 ? (
+                    <p className="py-4 text-center text-sm text-slate-400">
+                      No other workspace members available.
+                    </p>
+                  ) : (
+                    workspaceMembers.map((member) => {
+                      const editingProject = projects.find(
+                        (project) => project.id === editingId
+                      );
 
-          return (
-            <label
-              key={member.userId}
-              className={`flex cursor-pointer items-center gap-3 rounded-lg border p-3 transition ${
-                checked
-                  ? "border-indigo-200 bg-indigo-50/60"
-                  : "border-slate-100 hover:bg-slate-50"
-              }`}
-            >
-              <input
-                type="checkbox"
-                checked={checked}
-                onChange={(event) => {
-                  setSelectedMemberIds((previous) =>
-                    event.target.checked
-                      ? [...previous, member.userId]
-                      : previous.filter(
-                          (id) => id !== member.userId
-                        )
-                  );
-                }}
-                className="h-4 w-4 accent-indigo-600"
-              />
+                      const isProjectOwner =
+                        editingId && editingProject?.ownerId === member.userId;
 
-              <div className="min-w-0 flex-1">
-                <p className="truncate text-sm font-semibold text-slate-700">
-                  {member.name}
-                </p>
-                <p className="truncate text-xs text-slate-400">
-                  {member.email}
+                      const checked =
+                        isProjectOwner || selectedMemberIds.includes(member.userId);
+
+                      return (
+                        <label
+                          key={member.userId}
+                          className={`flex cursor-pointer items-center gap-3 rounded-lg border p-3 transition ${checked
+                              ? "border-indigo-200 bg-indigo-50/60"
+                              : "border-slate-100 hover:bg-slate-50"
+                            }`}
+                        >
+                          <input
+                            type="checkbox"
+                            checked={checked}
+                            disabled={Boolean(isProjectOwner)}
+                            onChange={(event) => {
+                              setSelectedMemberIds((previous) =>
+                                event.target.checked
+                                  ? [...previous, member.userId]
+                                  : previous.filter(
+                                    (id) => id !== member.userId
+                                  )
+                              );
+                            }}
+                            className="h-4 w-4 accent-indigo-600"
+                          />
+
+                          <div className="min-w-0 flex-1">
+                            <p className="truncate text-sm font-semibold text-slate-700">
+                              {member.name}
+                            </p>
+                            <p className="truncate text-xs text-slate-400">
+                              {member.email}
+                            </p>
+                          </div>
+
+                          <span className="shrink-0 rounded-full bg-slate-100 px-2 py-1 text-[10px] font-semibold capitalize text-slate-500">
+                            {member.workspaceRole}
+                          </span>
+                        </label>
+                      );
+                    })
+                  )}
+                </div>
+
+                <p className="mt-3 text-xs text-slate-400">
+                  You will automatically be added as the project owner.
+                  Selected members will initially have the Member role.
                 </p>
               </div>
 
-              <span className="shrink-0 rounded-full bg-slate-100 px-2 py-1 text-[10px] font-semibold capitalize text-slate-500">
-                {member.workspaceRole}
-              </span>
-            </label>
-          );
-        })
-      )}
-    </div>
-
-    <p className="mt-3 text-xs text-slate-400">
-      You will automatically be added as the project owner.
-      Selected members will initially have the Member role.
-    </p>
-  </div>
-)}
 
               <div>
 
@@ -1741,11 +1834,10 @@ const startCreateProject = () => {
                       onClick={() =>
                         setProjectForm({ ...projectForm, color })
                       }
-                      className={`h-8 w-8 rounded-full ${style.accent} ${
-                        projectForm.color === color
+                      className={`h-8 w-8 rounded-full ${style.accent} ${projectForm.color === color
                           ? "ring-2 ring-offset-2 ring-indigo-500"
                           : ""
-                      }`}
+                        }`}
                     />
                   ))}
                 </div>
@@ -1797,10 +1889,9 @@ const startCreateProject = () => {
             <div className="flex items-start justify-between gap-4 border-b border-slate-100 bg-slate-50 px-5 py-5 sm:px-7 sm:py-6">
               <div className="flex min-w-0 items-start gap-3 sm:gap-4">
                 <div
-                  className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-xl sm:h-12 sm:w-12 ${
-                    (projectColors[selectedProject.color] ||
+                  className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-xl sm:h-12 sm:w-12 ${(projectColors[selectedProject.color] ||
                       projectColors.indigo).icon
-                  }`}
+                    }`}
                 >
                   <FolderKanban size={22} />
                 </div>
@@ -1918,7 +2009,7 @@ const startCreateProject = () => {
                         >
                           <div className="flex items-start justify-between gap-3">
                             <div className="min-w-0">
-                              <p className="break-words text-sm font-semibold text-slate-800">
+                             <p className="break-words text-base font-semibold capitalize text-slate-800">
                                 {task.title}
                               </p>
 
@@ -1930,10 +2021,9 @@ const startCreateProject = () => {
 
                               <div className="mt-2 flex flex-wrap items-center gap-2">
                                 <span
-                                  className={`inline-flex rounded-full px-2.5 py-1 text-[11px] font-semibold ${
-                                    taskStatusStyles[displayStatus] ||
+                                  className={`inline-flex rounded-full px-2.5 py-1 text-[11px] font-semibold ${taskStatusStyles[displayStatus] ||
                                     taskStatusStyles["To do"]
-                                  }`}
+                                    }`}
                                 >
                                   {displayStatus}
                                 </span>
@@ -1980,7 +2070,16 @@ const startCreateProject = () => {
                                   <option>In progress</option>
                                   <option>Completed</option>
                                 </select>
-
+                                {/* EDIT TASK BUTTON */}
+                                <button
+                                  type="button"
+                                  onClick={() => startEditTask(task)}
+                                  title="Edit task"
+                                  aria-label={`Edit ${task.title}`}
+                                  className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg text-slate-400 transition hover:bg-indigo-50 hover:text-indigo-600"
+                                >
+                                  <Pencil size={15} />
+                                </button>
                                 {/* DELETE TASK BUTTON */}
                                 <button
                                   type="button"
@@ -2019,7 +2118,7 @@ const startCreateProject = () => {
                             className="mt-4 inline-flex h-9 items-center gap-2 rounded-lg bg-indigo-600 px-3 text-xs font-semibold text-white hover:bg-indigo-700"
                           >
                             <Plus size={14} />
-                                                        Create first task
+                            Create first task
                           </button>
                         )}
                       </div>
@@ -2115,14 +2214,13 @@ const startCreateProject = () => {
                               className="flex items-center gap-3"
                             >
                               <div
-                                className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-xs font-bold ${
-                                  [
+                                className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-xs font-bold ${[
                                     "bg-indigo-100 text-indigo-700",
                                     "bg-purple-100 text-purple-700",
                                     "bg-sky-100 text-sky-700",
                                     "bg-emerald-100 text-emerald-700",
                                   ][index % 4]
-                                }`}
+                                  }`}
                               >
                                 {getInitials(member.name || "Member")}
                               </div>
@@ -2197,9 +2295,9 @@ const startCreateProject = () => {
         <div
           className="fixed inset-0 z-[130] flex items-center justify-center overflow-y-auto bg-slate-950/60 p-4 backdrop-blur-sm"
           onMouseDown={(event) => {
-            if (event.target === event.currentTarget) {
-              setShowTaskModal(false);
-            }
+           if (event.target === event.currentTarget) {
+  closeTaskModal();
+}
           }}
         >
           <div className="my-auto w-full max-w-lg rounded-2xl bg-white p-5 shadow-2xl sm:p-7">
@@ -2210,7 +2308,7 @@ const startCreateProject = () => {
                 </div>
 
                 <h3 className="text-xl font-bold text-slate-900">
-                  Create project task
+                  {editingTaskId ? "Edit project task" : "Create project task"}
                 </h3>
 
                 <p className="mt-1 text-sm text-slate-500">
@@ -2224,7 +2322,7 @@ const startCreateProject = () => {
 
               <button
                 type="button"
-                onClick={() => setShowTaskModal(false)}
+                onClick={closeTaskModal}
                 aria-label="Close task form"
                 className="rounded-lg p-2 text-slate-400 hover:bg-slate-100"
               >
@@ -2233,7 +2331,11 @@ const startCreateProject = () => {
             </div>
 
             <form
-              onSubmit={handleCreateProjectTask}
+              onSubmit={
+                editingTaskId
+                  ? handleEditProjectTask
+                  : handleCreateProjectTask
+              }
               className="space-y-4"
             >
               <div>
@@ -2309,7 +2411,7 @@ const startCreateProject = () => {
 
                   <select
                     id="project-task-assignee"
-                    required
+                    required={!editingTaskId}
                     value={taskForm.assignedTo}
                     onChange={(event) =>
                       setTaskForm({
@@ -2319,20 +2421,17 @@ const startCreateProject = () => {
                     }
                     className="h-11 w-full rounded-xl border border-slate-200 bg-white px-3 text-sm outline-none focus:border-indigo-500"
                   >
-                    <option value="" disabled>
-                      Select a project member
-                    </option>
-
-                    {(selectedProject.members || []).map((member) => (
-                      <option
-                        key={member.userId}
-                        value={member.userId}
-                      >
-                        {member.name || "Team member"}
-                        {member.userId === currentUser.id
-                          ? " (You)"
-                          : ""}{" "}
-                        · {member.role}
+                    {editingTaskId ? (
+                      <option value="">Unassigned</option>
+                    ) : (
+                      <option value="" disabled>
+                        Select a project member
+                      </option>
+                    )}
+                    {selectedProject.members?.map((member) => (
+                      <option key={member.userId} value={member.userId}>
+                        {member.name}
+                        {member.role === "owner" ? " (Owner)" : ""}
                       </option>
                     ))}
                   </select>
@@ -2399,7 +2498,7 @@ const startCreateProject = () => {
               <div className="flex flex-col-reverse gap-3 pt-2 sm:flex-row sm:justify-end">
                 <button
                   type="button"
-                  onClick={() => setShowTaskModal(false)}
+                  onClick={closeTaskModal}
                   className="h-11 rounded-xl border border-slate-200 px-5 text-sm font-semibold text-slate-600 hover:bg-slate-50"
                 >
                   Cancel
@@ -2411,7 +2510,13 @@ const startCreateProject = () => {
                   className="inline-flex h-11 items-center justify-center gap-2 rounded-xl bg-indigo-600 px-6 text-sm font-semibold text-white transition hover:bg-indigo-700 disabled:cursor-not-allowed disabled:opacity-60"
                 >
                   <Plus size={16} />
-                  {saving ? "Creating..." : "Create task"}
+                  {saving
+                    ? editingTaskId
+                      ? "Saving..."
+                      : "Creating..."
+                    : editingTaskId
+                      ? "Save changes"
+                      : "Create task"}
                 </button>
               </div>
             </form>

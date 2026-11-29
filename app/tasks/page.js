@@ -11,11 +11,11 @@ import Sidebarmob from "../component/Sidebarmob";
 const filters = [
   "All tasks",
   "Personal",
+  "Project tasks",
   "To do",
   "In progress",
   "Completed",
   "Overdue",
-
 ];
 
 const priorityStyles = {
@@ -25,12 +25,14 @@ const priorityStyles = {
   Low: "bg-slate-100 text-slate-600 ring-slate-200",
 };
 
+
 const statusStyles = {
-  "To do": "bg-slate-100 text-slate-600",
-  "In progress": "bg-blue-50 text-blue-700",
-  Completed: "bg-emerald-50 text-emerald-700",
-  Overdue: "bg-rose-50 text-rose-700",
+  "To do": "bg-slate-200 text-slate-700",
+  "In progress": "bg-blue-200 text-blue-800",
+  Completed: "bg-emerald-200 text-emerald-800",
+  Overdue: "bg-rose-200 text-rose-800",
 };
+
 
 // ==========================================
 // DATE HELPERS
@@ -91,6 +93,24 @@ function isOverdue(task) {
 
 function getStatus(task) {
   return isOverdue(task) ? "Overdue" : task.status;
+}
+
+function getTaskCardStyle(task) {
+  // Completed always gets priority
+  if (task.status === "Completed") {
+    return "bg-emerald-100 hover:bg-emerald-200";
+  }
+
+  // Overdue takes priority over In progress and To do
+  if (isOverdue(task)) {
+    return "bg-rose-100 hover:bg-rose-200";
+  }
+
+  if (task.status === "In progress") {
+    return "bg-blue-100 hover:bg-blue-200";
+  }
+
+  return "bg-slate-100 hover:bg-slate-200";
 }
 
 // ==========================================
@@ -262,11 +282,15 @@ export default function TaskPage() {
           };
         }
       );
-
+const myTasks = normalizedTasks.filter((task) =>
+  task.projectId
+    ? task.assignedToId === String(userId)
+    : task.createdById === String(userId)
+);
       setCurrentUserId(String(userId));
       setCurrentUserName(userName);
       setProjects(loadedProjects);
-      setTasks(normalizedTasks);
+      setTasks(myTasks);
 
       setForm((current) => ({
         ...current,
@@ -454,11 +478,13 @@ export default function TaskPage() {
     return tasks.filter((task) => {
       const status = getStatus(task);
 
-      const matchesFilter =
-        activeFilter === "Personal"
-          ? task.projectId === null
-          : activeFilter === "All tasks" ||
-          status === activeFilter;
+   const matchesFilter =
+  activeFilter === "Personal"
+    ? !task.projectId
+    : activeFilter === "Project tasks"
+      ? Boolean(task.projectId)
+      : activeFilter === "All tasks" ||
+        status === activeFilter;
 
       const matchesSearch =
         !query ||
@@ -912,13 +938,12 @@ export default function TaskPage() {
         dueDate: editForm.dueDate || null,
       };
 
-      if (
-        selectedTask.projectId &&
-        canReassignTask(selectedTask) &&
-        editForm.assignedTo
-      ) {
-        payload.assignedTo = editForm.assignedTo;
-      }
+     if (
+  selectedTask.projectId &&
+  canReassignTask(selectedTask)
+) {
+  payload.assignedTo = editForm.assignedTo || null;
+}
 
       const response = await fetch(`/api/tasks/${selectedTask.id}`, {
         method: "PATCH",
@@ -946,11 +971,15 @@ export default function TaskPage() {
         description: updatedTask.description || "",
         priority: updatedTask.priority || editForm.priority,
         dueDate: updatedTask.dueDate || null,
-        assignedToId: String(updatedTask.assignedTo || selectedTask.assignedToId),
-        assignedTo:
-          String(updatedTask.assignedTo) === currentUserId
-            ? currentUserName
-            : assignee?.name || selectedTask.assignedTo,
+        assignedToId: updatedTask.assignedTo
+  ? String(updatedTask.assignedTo)
+  : "",
+
+assignedTo: !updatedTask.assignedTo
+  ? "Unassigned"
+  : String(updatedTask.assignedTo) === currentUserId
+    ? currentUserName
+    : assignee?.name || "Project member",
         overdue: Boolean(updatedTask.overdue),
       };
 
@@ -1141,11 +1170,13 @@ export default function TaskPage() {
               <div className="flex flex-wrap items-center justify-between gap-3">
                 <div>
                   <h2 className="text-lg font-bold text-slate-900 sm:text-xl">
-                    {activeFilter === "Personal"
-                      ? "Personal tasks"
-                      : activeFilter === "All tasks"
-                        ? "All tasks"
-                        : `${activeFilter} tasks`}
+                  {activeFilter === "Personal"
+  ? "Personal tasks"
+  : activeFilter === "Project tasks"
+    ? "Project tasks"
+    : activeFilter === "All tasks"
+      ? "All tasks"
+      : `${activeFilter} tasks`}
                   </h2>
 
                   <p className="mt-1 text-sm text-slate-500">
@@ -1209,7 +1240,7 @@ export default function TaskPage() {
                 return (
                   <article
                     key={task.id}
-                    className="grid grid-cols-1 gap-3 p-4 transition-colors hover:bg-blue-50/30 sm:p-5 md:grid-cols-[minmax(0,1.7fr)_minmax(110px,1fr)_minmax(90px,0.8fr)_minmax(100px,0.9fr)_minmax(100px,0.9fr)] md:items-center md:gap-4 md:px-6"
+                    className={`grid grid-cols-1 gap-3 p-4 transition-colors sm:p-5 md:grid-cols-[minmax(0,1.7fr)_minmax(110px,1fr)_minmax(90px,0.8fr)_minmax(100px,0.9fr)_minmax(100px,0.9fr)] md:items-center md:gap-4 md:px-6 ${getTaskCardStyle(task)}`}
                   >
 
                     {/* TASK TITLE */}
@@ -1355,7 +1386,7 @@ export default function TaskPage() {
                               To do
                             </option>
                             <option value="In progress">
-                              In progresss
+                              In progress
                             </option>
                             <option value="Completed">
                               Completed
@@ -1746,266 +1777,350 @@ export default function TaskPage() {
           TASK DETAILS MODAL
       ====================================== */}
 
-      {selectedTask && !isCreateOpen && !isEditOpen && (
-        <div
-          className="fixed inset-0 z-[90] flex items-end justify-center bg-slate-950/40 p-0 backdrop-blur-sm sm:items-center sm:p-5"
-          onMouseDown={(event) => {
-            if (event.target === event.currentTarget) {
-              setSelectedTask(null);
-            }
-          }}
+{selectedTask && !isCreateOpen && !isEditOpen && (
+  <div
+    className="fixed inset-0 z-[90] flex items-end justify-center bg-slate-950/55 p-0 backdrop-blur-sm sm:items-center sm:p-5"
+    onMouseDown={(event) => {
+      if (event.target === event.currentTarget) {
+        setSelectedTask(null);
+      }
+    }}
+    onKeyDown={(event) => {
+      if (event.key === "Escape") {
+        event.preventDefault();
+        setSelectedTask(null);
+      }
+    }}
+  >
+    <section
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="task-detail-title"
+      aria-describedby="task-description"
+      className="scrollbar-hide max-h-[94dvh] w-full max-w-3xl overflow-y-auto overscroll-contain rounded-t-3xl bg-white shadow-2xl sm:max-h-[92dvh] sm:rounded-3xl"
+    >
+      {/* HEADER */}
+      <header className="sticky top-0 z-20 flex items-center justify-between border-b border-slate-100 bg-white/95 px-5 py-4 backdrop-blur-md sm:px-7">
+        <div>
+          <h2 className="text-sm font-bold text-slate-900">
+            Task details
+          </h2>
+        </div>
+
+        <button
+          type="button"
+          onClick={() => setSelectedTask(null)}
+          aria-label="Close task details"
+          className="flex h-10 w-10 items-center justify-center rounded-xl text-xl text-slate-400 transition hover:bg-slate-100 hover:text-slate-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500"
         >
-          <section
-            role="dialog"
-            aria-modal="true"
-            aria-labelledby="task-detail-title"
-            className="max-h-[90dvh] w-full max-w-lg overflow-y-auto rounded-t-3xl bg-white p-6 shadow-2xl sm:rounded-3xl"
+          ×
+        </button>
+      </header>
+
+      <main className="space-y-6 p-5 sm:p-7">
+
+        {/* PRIMARY TASK CONTENT */}
+        <section className="space-y-4">
+          <div className="flex flex-wrap items-center gap-2">
+            <span className="rounded-full bg-blue-50 px-3 py-1.5 text-xs font-semibold text-blue-700">
+              {selectedTask.projectId
+                ? "Project task"
+                : "Personal task"}
+            </span>
+          </div>
+
+          <h2
+            id="task-detail-title"
+            className="break-words text-2xl font-extrabold leading-tight tracking-tight text-slate-900 sm:text-[28px]"
           >
+            {selectedTask.title}
+          </h2>
 
-            {/* DETAILS HEADER */}
+          {/* DESCRIPTION */}
+          <div className="rounded-2xl border border-slate-200 bg-slate-50/70 p-4 sm:p-5">
+            <p className="mb-3 text-xs font-bold uppercase tracking-wider text-slate-400">
+              Description
+            </p>
 
-            <div className="flex items-start justify-between gap-4">
-              <div className="min-w-0">
-                <p className="mb-2 text-xs font-semibold uppercase tracking-wider text-blue-600">
-                  Task details
-                </p>
+            <p
+              id="task-description"
+              className="whitespace-pre-wrap break-words text-sm leading-7 text-slate-700 sm:text-[15px]"
+            >
+              {selectedTask.description ||
+                "No description has been added to this task yet."}
+            </p>
+          </div>
+        </section>
 
-                <h2
-                  id="task-detail-title"
-                  className="break-words text-xl font-extrabold text-slate-900"
-                >
-                  {selectedTask.title}
-                </h2>
-
-                <p className="mt-2 text-sm leading-6 text-slate-500">
-                  {selectedTask.description || "No description added."}
-                </p>
-              </div>
-
-              <button
-                type="button"
-                aria-label="Close task details"
-                onClick={() => setSelectedTask(null)}
-                className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl text-xl text-slate-400 hover:bg-slate-100"
-              >
-                ×
-              </button>
+        {/* TASK PROGRESS */}
+        <section className="space-y-3">
+          <div className="flex flex-col gap-3 rounded-2xl border border-slate-200 bg-white p-4 sm:flex-row sm:items-center sm:justify-between sm:p-5">
+            <div>
+              <h3 className="text-sm font-bold text-slate-900">
+                Task progress
+              </h3>
+              <p className="mt-1 text-xs text-slate-500">
+                Current status
+              </p>
             </div>
 
-            {/* TASK INFORMATION */}
-
-            <div className="mt-6 grid grid-cols-2 gap-3">
-              {[
-                ["Project", selectedTask.project || "Personal"],
-                ["Assigned to", selectedTask.assignedTo],
-                ["Priority", selectedTask.priority],
-                ["Due date", formatDate(selectedTask.dueDate)],
-                ["Created at", formatDate(selectedTask.createdAt)],
-                ["Created by", selectedTask.createdBy],
-              ].map(([label, value]) => (
-                <div
-                  key={label}
-                  className="min-w-0 rounded-xl bg-slate-50 p-3"
-                >
-                  <p className="text-xs font-semibold text-slate-400">
-                    {label}
-                  </p>
-
-                  <p className="mt-1 break-words text-sm font-semibold text-slate-800">
-                    {value}
-                  </p>
-                </div>
-              ))}
-            </div>
-            {/* MOVE PERSONAL TASK TO PROJECT */}
-
-            {selectedTask && !selectedTask.projectId && (
-              <div className="mt-4 rounded-xl border border-blue-100 bg-blue-50/50 p-4">
-                <div className="mb-3">
-                  <h3 className="text-sm font-bold text-slate-800">
-                    Move to project
-                  </h3>
-
-                  <p className="mt-1 text-xs leading-5 text-slate-500">
-                    Move this personal task into one of your projects.
-                  </p>
-                </div>
-
-                {projects.filter(
-                  (project) =>
-                    !project.archived &&
-                    canCreateTaskInProject(String(project._id))
-                ).length > 0 ? (
-                  <>
-                    <select
-                      value={moveProjectId}
-                      onChange={(event) => {
-                        setMoveProjectId(event.target.value);
-                        setMoveError("");
-                      }}
-                      className="h-11 w-full rounded-xl border border-slate-200 bg-white px-3 text-sm text-slate-700 outline-none focus:border-blue-400 focus:ring-4 focus:ring-blue-500/10"
-                    >
-                      <option value="">Select a project</option>
-
-                      {projects
-                        .filter(
-                          (project) =>
-                            !project.archived &&
-                            canCreateTaskInProject(String(project._id))
-                        )
-                        .map((project) => (
-                          <option
-                            key={project._id}
-                            value={String(project._id)}
-                          >
-                            {project.name}
-                          </option>
-                        ))}
-                    </select>
-
-                    {moveError && (
-                      <p className="mt-2 text-xs font-medium text-rose-600">
-                        {moveError}
-                      </p>
-                    )}
-
-                    <button
-                      type="button"
-                      onClick={handleMoveTaskToProject}
-                      disabled={!moveProjectId || isMovingTask}
-                      className="mt-3 flex min-h-11 w-full items-center justify-center rounded-xl bg-blue-600 px-4 text-sm font-semibold text-white transition hover:bg-blue-700 disabled:cursor-not-allowed disabled:opacity-50"
-                    >
-                      {isMovingTask ? "Moving task..." : "Move to project"}
-                    </button>
-                  </>
-                ) : (
-                  <p className="text-xs text-slate-500">
-                    You don't have any projects where you can create tasks.
-                  </p>
-                )}
-              </div>
-            )}
-            {/* MOVE PROJECT TASK TO PERSONAL */}
-
-            {selectedTask.projectId && (
-              <div className="mt-4 rounded-xl border border-amber-100 bg-amber-50/50 p-4">
-                <h3 className="text-sm font-bold text-slate-800">
-                  Move to Personal
-                </h3>
-
-                <p className="mt-1 text-xs leading-5 text-slate-500">
-                  Remove this task from its project and keep it in your personal tasks.
-                </p>
-
-                {canCreateTaskInProject(selectedTask.projectId) ? (
-                  <>
-                    {moveError && (
-                      <p className="mt-2 text-xs font-medium text-rose-600">
-                        {moveError}
-                      </p>
-                    )}
-
-                    <button
-                      type="button"
-                      onClick={handleMoveTaskToPersonal}
-                      disabled={isMovingTask}
-                      className="mt-3 flex min-h-11 w-full items-center justify-center rounded-xl bg-amber-600 px-4 text-sm font-semibold text-white transition hover:bg-amber-700 disabled:cursor-not-allowed disabled:opacity-50"
-                    >
-                      {isMovingTask ? "Moving task..." : "Move to Personal"}
-                    </button>
-                  </>
-                ) : (
-                  <p className="mt-3 text-xs text-slate-500">
-                    Only project owners and admins can move tasks to Personal.
-                  </p>
-                )}
-              </div>
-            )}
-            {/* STATUS */}
-
-            <div className="mt-4 rounded-xl border border-slate-200 p-4">
-              <div className="flex items-center justify-between gap-3">
-                <div>
-                  <p className="text-sm font-semibold text-slate-700">
-                    Task status
-                  </p>
-
-                  <p className="mt-1 text-xs text-slate-400">
-                    Update the task progress.
-                  </p>
-                </div>
-
-                {canUpdateTask(selectedTask) ? (
-                  <select
-                    value={selectedTask.status}
-                    onChange={(event) => {
-                      const nextStatus = event.target.value;
-
-                      updateStatus(
-                        selectedTask.id,
-                        nextStatus
-                      );
-                    }}
-                    className={`max-w-[150px] rounded-lg border-0 px-3 py-2 text-xs font-semibold outline-none focus-visible:ring-2 focus-visible:ring-blue-500 ${statusStyles[getStatus(selectedTask)]
-                      }`}
-                  >
-                    <option value="To do">To do</option>
-                    <option value="In progress">In progress</option>
-                    <option value="Completed">Completed</option>
-                  </select>
-                ) : (
-                  <span
-                    className={`rounded-lg px-3 py-2 text-xs font-semibold ${statusStyles[getStatus(selectedTask)]}`}
-                  >
-                    {getStatus(selectedTask)}
-                  </span>
-                )}
-              </div>
-
-              {isOverdue(selectedTask) && (
-                <p className="mt-3 text-xs font-semibold text-rose-600">
-                  This task is overdue. Its deadline has passed.
-                </p>
-              )}
-            </div>
-
-            {/* EDIT TASK */}
-
-            {canManageTaskDetails(selectedTask) && (
-              <button
-                type="button"
-                onClick={() => openEditTask(selectedTask)}
-                className="mt-5 min-h-11 w-full rounded-xl border border-slate-200 bg-white px-4 text-sm font-semibold text-slate-700 transition hover:border-blue-200 hover:bg-blue-50 hover:text-blue-700"
-              >
-                Edit task
-              </button>
-            )}
-
-            {/* DELETE BUTTON */}
-
-            {canDeleteTask(selectedTask) && (
-              <button
-                type="button"
-                onClick={() =>
-                  setTaskToDelete(selectedTask)
+            {canUpdateTask(selectedTask) ? (
+              <select
+                aria-label="Task status"
+                value={selectedTask.status || "To do"}
+                onChange={(event) =>
+                  updateStatus(
+                    selectedTask.id,
+                    event.target.value
+                  )
                 }
-                className="mt-5 flex min-h-11 w-full items-center justify-center rounded-xl border border-rose-200 bg-rose-50 px-4 text-sm font-semibold text-rose-600 transition hover:bg-rose-100"
+                className={`min-h-11 w-full rounded-xl border-0 px-4 text-sm font-bold outline-none transition focus-visible:ring-2 focus-visible:ring-blue-500 sm:w-auto ${
+                  statusStyles[getStatus(selectedTask)] ||
+                  "bg-slate-100 text-slate-700"
+                }`}
               >
-                Delete task
-              </button>
+                <option value="To do">To do</option>
+                <option value="In progress">In progress</option>
+                <option value="Completed">Completed</option>
+              </select>
+            ) : (
+              <span
+                className={`rounded-xl px-4 py-3 text-sm font-bold ${
+                  statusStyles[getStatus(selectedTask)] ||
+                  "bg-slate-100 text-slate-700"
+                }`}
+              >
+                {getStatus(selectedTask)}
+              </span>
             )}
+          </div>
 
+          {isOverdue(selectedTask) && (
+            <p
+              role="status"
+              className="rounded-xl border border-rose-100 bg-rose-50 px-4 py-3 text-xs font-semibold text-rose-700"
+            >
+              This task is overdue. Its deadline has passed.
+            </p>
+          )}
+        </section>
+
+        {/* TASK INFORMATION */}
+        <section className="space-y-3">
+          <h3 className="text-sm font-bold text-slate-900">
+            Task information
+          </h3>
+
+          <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-3">
+            {[
+              [
+                "Assigned to",
+                selectedTask.assignedTo || "Unassigned",
+              ],
+              [
+                "Priority",
+                selectedTask.priority || "Not set",
+              ],
+              [
+                "Due date",
+                selectedTask.dueDate
+                  ? formatDate(selectedTask.dueDate)
+                  : "No due date",
+              ],
+              [
+                "Created at",
+                selectedTask.createdAt
+                  ? formatDate(selectedTask.createdAt)
+                  : "—",
+              ],
+              [
+                "Created by",
+                selectedTask.createdBy || "—",
+              ],
+              [
+                "Project",
+                selectedTask.project || "Personal",
+              ],
+            ].map(([label, value]) => (
+              <div
+                key={label}
+                className="min-w-0 rounded-xl border border-slate-200 bg-white p-3.5 transition hover:border-slate-300 sm:p-4"
+              >
+                <p className="text-[11px] font-semibold text-slate-400">
+                  {label}
+                </p>
+
+                <p className="mt-2 break-words text-sm font-semibold leading-5 text-slate-800">
+                  {value}
+                </p>
+              </div>
+            ))}
+          </div>
+        </section>
+
+        {/* MOVE PERSONAL TASK TO PROJECT */}
+        {!selectedTask.projectId && (
+          <section className="rounded-2xl border border-blue-100 bg-blue-50/40 p-4 sm:p-5">
+            <div>
+              <h3 className="text-sm font-bold text-slate-900">
+                Move to project
+              </h3>
+
+              <p className="mt-1 text-xs leading-5 text-slate-500">
+                Move this personal task into a project.
+              </p>
+            </div>
+
+            {projects.filter(
+              (project) =>
+                !project.archived &&
+                canCreateTaskInProject(String(project._id))
+            ).length > 0 ? (
+              <>
+                <div className="mt-4">
+                  <label
+                    htmlFor="move-task-project"
+                    className="mb-2 block text-xs font-semibold text-slate-600"
+                  >
+                    Destination project
+                  </label>
+
+                  <select
+                    id="move-task-project"
+                    value={moveProjectId}
+                    onChange={(event) => {
+                      setMoveProjectId(event.target.value);
+                      setMoveError("");
+                    }}
+                    className="h-11 w-full rounded-xl border border-slate-200 bg-white px-3 text-sm text-slate-700 outline-none transition focus:border-blue-400 focus-visible:ring-2 focus-visible:ring-blue-100"
+                  >
+                    <option value="">Select a project</option>
+
+                    {projects
+                      .filter(
+                        (project) =>
+                          !project.archived &&
+                          canCreateTaskInProject(String(project._id))
+                      )
+                      .map((project) => (
+                        <option
+                          key={project._id}
+                          value={String(project._id)}
+                        >
+                          {project.name}
+                        </option>
+                      ))}
+                  </select>
+                </div>
+
+                {moveError && (
+                  <p
+                    role="alert"
+                    className="mt-2 text-xs font-medium text-rose-600"
+                  >
+                    {moveError}
+                  </p>
+                )}
+
+                <button
+                  type="button"
+                  onClick={handleMoveTaskToProject}
+                  disabled={!moveProjectId || isMovingTask}
+                  className="mt-3 flex min-h-12 w-full items-center justify-center rounded-xl bg-blue-600 px-5 py-3 text-sm font-semibold text-white transition hover:bg-blue-700 active:scale-[0.99] disabled:cursor-not-allowed disabled:opacity-50"
+                >
+                  {isMovingTask
+                    ? "Moving task..."
+                    : "Move to project"}
+                </button>
+              </>
+            ) : (
+              <p className="mt-3 text-xs text-slate-500">
+                You don't have any projects where you can create tasks.
+              </p>
+            )}
+          </section>
+        )}
+
+        {/* MOVE PROJECT TASK TO PERSONAL */}
+        {selectedTask.projectId && (
+          <section className="rounded-2xl border border-amber-200 bg-amber-50/40 p-4 sm:p-5">
+            <div>
+              <h3 className="text-sm font-bold text-slate-900">
+                Move to Personal
+              </h3>
+
+              <p className="mt-1 text-xs leading-5 text-slate-600">
+                Remove this task from the project and keep it in your personal tasks.
+              </p>
+            </div>
+
+            {canCreateTaskInProject(selectedTask.projectId) ? (
+              <>
+                {moveError && (
+                  <p
+                    role="alert"
+                    className="mt-3 text-xs font-medium text-rose-600"
+                  >
+                    {moveError}
+                  </p>
+                )}
+
+                <button
+                  type="button"
+                  onClick={handleMoveTaskToPersonal}
+                  disabled={isMovingTask}
+                  className="mt-4 flex min-h-12 w-full items-center justify-center rounded-xl border border-amber-200 bg-white px-5 py-3 text-sm font-semibold text-amber-800 transition hover:border-amber-300 hover:bg-amber-100 active:scale-[0.99] disabled:cursor-not-allowed disabled:opacity-50"
+                >
+                  {isMovingTask
+                    ? "Moving task..."
+                    : "Move to Personal"}
+                </button>
+              </>
+            ) : (
+              <p className="mt-3 text-xs text-slate-500">
+                Only project owners and admins can move tasks to Personal.
+              </p>
+            )}
+          </section>
+        )}
+
+      </main>
+
+      {/* STICKY FOOTER ACTIONS */}
+      <footer className="sticky bottom-0 z-20 space-y-2 border-t border-slate-100 bg-white/95 px-5 py-4 backdrop-blur-md sm:px-7">
+        <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+          {canManageTaskDetails(selectedTask) && (
             <button
               type="button"
-              onClick={() => setSelectedTask(null)}
-              className="mt-3 min-h-12 w-full rounded-xl bg-blue-600 text-sm font-semibold text-white transition hover:bg-blue-700"
+              onClick={() => openEditTask(selectedTask)}
+              className="flex min-h-12 items-center justify-center rounded-xl bg-blue-600 px-5 text-sm font-semibold text-white transition hover:bg-blue-700 active:scale-[0.99]"
             >
-              Done
+              Edit task
             </button>
-          </section>
-        </div>
-      )}
+          )}
 
+          {canDeleteTask(selectedTask) && (
+            <button
+              type="button"
+              onClick={() => setTaskToDelete(selectedTask)}
+              className="flex min-h-12 items-center justify-center rounded-xl border border-rose-200 bg-white px-5 text-sm font-semibold text-rose-700 transition hover:bg-rose-50 active:scale-[0.99]"
+            >
+              Delete task
+            </button>
+          )}
+        </div>
+
+        <button
+          type="button"
+          onClick={() => setSelectedTask(null)}
+          className="min-h-12 w-full rounded-xl border border-slate-200 bg-slate-100 px-5 py-3 text-sm font-semibold text-slate-700 transition hover:border-slate-300 hover:bg-slate-200 hover:text-slate-900 active:scale-[0.99] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500"
+        >
+          Close
+        </button>
+      </footer>
+    </section>
+  </div>
+)}
       {/* ======================================
           DELETE CONFIRMATION MODAL
       ====================================== */}
@@ -2184,11 +2299,15 @@ export default function TaskPage() {
                       }
                       className="h-12 w-full rounded-xl border border-slate-200 bg-slate-50 px-4 text-base text-slate-700 outline-none transition focus:border-blue-400 focus:bg-white focus:ring-4 focus:ring-blue-500/10 sm:text-sm"
                     >
-                      {getAvailableAssignees(selectedTask.projectId).map((member) => (
-                        <option key={member.userId} value={member.userId}>
-                          {member.userId === currentUserId ? `${member.name} (Me)` : member.name}
-                        </option>
-                      ))}
+                    <option value="">Unassigned</option>
+
+{getAvailableAssignees(selectedTask.projectId).map((member) => (
+  <option key={member.userId} value={member.userId}>
+    {member.userId === currentUserId
+      ? `${member.name} (Me)`
+      : member.name}
+  </option>
+))}
                     </select>
                   </div>
                 )}
