@@ -16,6 +16,8 @@
     "next-auth": "^4.24.15",
     "react": "19.3.0",
     "react-dom": "19.3.0"
+    "motion": "latest",
+"lucide-react": "latest"
   },
   "devDependencies": {
     "@tailwindcss/turbopack": "^4",
