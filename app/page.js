@@ -465,15 +465,7 @@ export default function Home() {
       <section className="relative px-4 pb-16 pt-[122px] sm:px-6 sm:pb-20 sm:pt-[140px] lg:pt-[150px]">
         <div className="mx-auto max-w-6xl">
           <div className="mx-auto max-w-4xl text-center">
-            <motion.div
-              initial={reduceMotion ? false : { opacity: 0, y: 12 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ duration: reduceMotion ? 0 : 0.55, ease }}
-              className="mb-5 inline-flex items-center gap-2 rounded-full border border-blue-100 bg-white px-3.5 py-2 text-[10px] font-semibold tracking-[0.12em] text-blue-700 shadow-sm shadow-blue-950/[0.03] sm:mb-6 sm:text-[11px]"
-            >
-              <span className="h-1.5 w-1.5 rounded-full bg-blue-600" />
-              A clearer way to work together
-            </motion.div>
+          
 
             <motion.h1
               initial={reduceMotion ? false : { opacity: 0, y: 20 }}
