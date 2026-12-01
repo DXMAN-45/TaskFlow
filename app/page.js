@@ -686,13 +686,23 @@ export default function Home() {
       {/* FOOTER */}
       <footer className="border-t border-slate-200/80 bg-white px-5 py-6 sm:px-8 lg:px-12">
         <div className="mx-auto flex max-w-6xl flex-col items-center justify-between gap-3 text-center sm:flex-row sm:text-left">
-          <Link
-            href="/dashboard"
-            className="text-sm font-extrabold tracking-tight text-slate-900"
-            aria-label="TaskFlow home"
-          >
-            Task<span className="text-blue-600">Flow</span>
-          </Link>
+    <Link
+  href="/dashboard"
+  className="inline-flex items-center gap-2.5"
+  aria-label="TaskFlow home"
+>
+  <Image
+    src="/icon.png"
+    alt="TaskFlow logo"
+    width={44}
+    height={44}
+    className="h-9 w-9 object-contain"
+  />
+
+  <span className="text-xl font-extrabold tracking-tight text-slate-900">
+    Task<span className="text-blue-600">Flow</span>
+  </span>
+</Link>
 
           <p className="text-[11px] text-slate-400">
             A clearer place to keep work moving.
