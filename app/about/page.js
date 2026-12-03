@@ -8,6 +8,7 @@ import {
   ArrowRight,
   Check,
   FolderKanban,
+  Github,
   Layers,
   Minus,
   SquareCheck,
@@ -88,7 +89,7 @@ function RoleDemo() {
   const [role, setRole] = useState("Owner");
 
   return (
-    <div className="rounded-3xl border border-slate-200 bg-white p-5 shadow-[0_18px_55px_rgba(15,23,42,0.05)] sm:p-8">
+    <div className="rounded-3xl border border-slate-200/80 bg-white p-5 shadow-[0_18px_55px_rgba(15,23,42,0.06)] sm:p-8">
       <div
         role="group"
         aria-label="Choose a project role"
@@ -102,7 +103,7 @@ function RoleDemo() {
             onClick={() => setRole(item)}
             className={`min-h-11 rounded-full border px-5 font-medium transition-colors active:translate-y-px ${focus} ${
               role === item
-                ? "border-blue-700 bg-gradient-to-r from-blue-700 to-cyan-600 text-white shadow-sm shadow-blue-600/15"
+                ? "border-blue-700 bg-linear-to-r from-blue-700 to-cyan-600 text-white shadow-sm shadow-blue-600/15"
                 : "border-slate-200 bg-white text-slate-600 hover:border-cyan-600 hover:text-slate-900"
             }`}
           >
@@ -144,7 +145,6 @@ function RoleDemo() {
                 }
               >
                 {action.label}
-
                 <span className="sr-only">
                   {allowed ? ": allowed" : ": not allowed"}
                 </span>
@@ -163,8 +163,8 @@ function RoleDemo() {
 
       {(role === "Owner" || role === "Admin") && (
         <p className="mt-4 rounded-xl bg-cyan-50 px-4 py-3 text-sm leading-relaxed text-cyan-900">
-          Owners and admins can manage project tasks. Only the project
-          owner can delete the project.
+          Owners and admins can manage project tasks. Only the project owner
+          can delete the project.
         </p>
       )}
     </div>
@@ -177,135 +177,124 @@ export default function AboutPage() {
       <div className="min-h-screen overflow-x-clip bg-slate-50 text-slate-900 antialiased">
         <Navbar />
 
- <main className="relative isolate">
-  {/* Cyan background glow */}
-  <div
-    aria-hidden="true"
-    className="pointer-events-none absolute inset-0 z-0 overflow-hidden"
-  >
-    <div className="absolute -right-32 -top-32 h-[500px] w-[500px] rounded-full bg-cyan-200/40 blur-3xl" />
+        <main className="relative isolate overflow-hidden">
+          {/* Soft cyan glow behind the full main content. */}
+          <div
+            aria-hidden="true"
+            className="pointer-events-none absolute inset-0 z-0 overflow-hidden"
+          >
+            <div className="absolute -right-32 -top-32 h-[500px] w-[500px] rounded-full bg-cyan-200/45 blur-3xl" />
+            <div className="absolute -left-32 top-[700px] h-[400px] w-[400px] rounded-full bg-sky-200/35 blur-3xl" />
+            <div className="absolute -right-20 bottom-[5%] h-[450px] w-[450px] rounded-full bg-cyan-100/55 blur-3xl" />
+          </div>
 
-    <div className="absolute -left-32 top-[700px] h-[400px] w-[400px] rounded-full bg-sky-200/30 blur-3xl" />
+          {/* Keep the page content above the background glow. */}
+          <div className="relative z-10">
+            {/* Hero */}
+            <section className="relative mx-auto max-w-6xl px-4 pb-20 pt-36 sm:px-8 sm:pb-28 sm:pt-44 lg:pt-48">
+              <motion.div
+                initial={{ opacity: 0, y: 24 }}
+                animate={{ opacity: 1, y: 0 }}
+                transition={{
+                  duration: 0.6,
+                  ease: [0.22, 1, 0.36, 1],
+                }}
+              >
+                <p className="mb-6 inline-flex items-center gap-2 rounded-full border border-cyan-100 bg-white/70 px-3.5 py-2 text-xs font-bold tracking-[0.14em] text-cyan-800 backdrop-blur-sm">
+                  Personal tasks
+                  <span aria-hidden="true">·</span>
+                  Shared projects
+                </p>
 
-    <div className="absolute right-0 top-[1400px] h-[450px] w-[450px] rounded-full bg-cyan-100/50 blur-3xl" />
-  </div>
+                <h1 className="max-w-4xl break-words text-5xl font-bold leading-[1.05] tracking-tight sm:text-7xl lg:text-8xl">
+                  Your tasks and your team&apos;s work.
+                </h1>
 
-  {/* Keep all your existing sections inside this wrapper */}
-  <div className="relative z-10">
-    {/* Hero */}
-    <section>
-            <div
-              aria-hidden="true"
-              className="pointer-events-none absolute -right-20 top-24 hidden size-96 rounded-full  sm:block"
-            />
+                <p className="mt-6 max-w-xl text-lg leading-relaxed text-slate-600 sm:text-xl">
+                  TaskFlow is a task manager for personal to-dos and shared
+                  projects.
+                </p>
 
-            <motion.div
-              className="relative z-10"
-              initial={{ opacity: 0, y: 24 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{
-                duration: 0.6,
-                ease: [0.22, 1, 0.36, 1],
-              }}
-            >
-              <p className="mb-6 inline-flex items-center gap-2 rounded-full border border-cyan-100 bg-cyan-50/80 px-3.5 py-2 text-xs font-bold tracking-[0.14em] text-cyan-800">
-                Personal tasks
-                <span aria-hidden="true">·</span>
-                Shared projects
-              </p>
+                <div className="mt-8 flex flex-wrap items-center gap-x-6 gap-y-3">
+                  <Link href="/dashboard" className={primaryButton}>
+                    Open dashboard
+                    <ArrowRight aria-hidden="true" className="size-4" />
+                  </Link>
 
-              <h1 className="max-w-4xl break-words text-5xl font-bold leading-[1.05] tracking-tight sm:text-7xl lg:text-8xl">
-                Your tasks and your team&apos;s work.
-              </h1>
-
-              <p className="mt-6 max-w-xl text-lg leading-relaxed text-slate-600 sm:text-xl">
-                TaskFlow is a task manager for personal to-dos and shared
-                projects.
-              </p>
-
-              <div className="mt-8 flex flex-wrap items-center gap-x-6 gap-y-3">
-                <Link href="/dashboard" className={primaryButton}>
-                  Open dashboard
-                  <ArrowRight aria-hidden="true" className="size-4" />
-                </Link>
-
-                <Link href="/help" className={textLink}>
-                  Visit the Help Center
-                </Link>
-              </div>
-            </motion.div>
-          </section>
-
-          {/* Workspace → Project → Task */}
-          <section className="border-y border-slate-200 bg-white">
-            <div className="mx-auto max-w-6xl px-4 py-20 sm:px-8 sm:py-28">
-              <h2 className="max-w-2xl text-3xl font-bold tracking-tight sm:text-5xl">
-                How work is organized
-              </h2>
-
-              <ol className="mt-12 space-y-4">
-                {levels.map(({ icon: Icon, name, text, indent }) => (
-                  <motion.li
-                    key={name}
-                    {...rise}
-                    className={`flex items-start gap-5 rounded-2xl border border-slate-200 bg-slate-50 p-6 transition-colors hover:border-cyan-200 sm:p-8 ${indent}`}
-                  >
-                    <Icon
-                      aria-hidden="true"
-                      className="mt-1 size-7 shrink-0 text-cyan-700"
-                    />
-
-                    <div className="min-w-0">
-                      <h3 className="text-2xl font-semibold">{name}</h3>
-                      <p className="mt-1 text-slate-600">{text}</p>
-                    </div>
-                  </motion.li>
-                ))}
-              </ol>
-            </div>
-          </section>
-
-          {/* Interactive role demo */}
-          <section className="mx-auto grid max-w-6xl gap-10 px-4 py-20 sm:px-8 sm:py-28 lg:grid-cols-[minmax(0,2fr)_minmax(0,3fr)]">
-            <div>
-              <p className="mb-3 text-xs font-bold tracking-[0.16em] text-cyan-700">
-                PROJECT PERMISSIONS
-              </p>
-
-              <h2 className="text-3xl font-bold tracking-tight sm:text-5xl">
-                Roles set the rules
-              </h2>
-
-              <p className="mt-5 max-w-md text-lg leading-relaxed text-slate-600">
-                Each project has an owner, admins and members. Pick a role
-                to see what it can do.
-              </p>
-            </div>
-
-            <RoleDemo />
-          </section>
-
-          {/* Product details */}
-          <section className="border-t border-slate-200 bg-white">
-            <dl className="mx-auto max-w-6xl divide-y divide-slate-200 px-4 py-12 sm:px-8 sm:py-16">
-              {details.map((item) => (
-                <div
-                  key={item.title}
-                  className="grid gap-2 py-8 md:grid-cols-2 md:gap-10"
-                >
-                  <dt className="text-2xl font-semibold">
-                    {item.title}
-                  </dt>
-
-                  <dd className="max-w-lg text-lg leading-relaxed text-slate-600">
-                    {item.text}
-                  </dd>
+                  <Link href="/help" className={textLink}>
+                    Visit the Help Center
+                  </Link>
                 </div>
-              ))}
-                       </dl>
-          </section>
-        </div>
-      </main>
+              </motion.div>
+            </section>
+
+            {/* Workspace → Project → Task */}
+            <section className="border-y border-slate-200/70 bg-white/45 backdrop-blur-[2px]">
+              <div className="mx-auto max-w-6xl px-4 py-20 sm:px-8 sm:py-28">
+                <h2 className="max-w-2xl text-3xl font-bold tracking-tight sm:text-5xl">
+                  How work is organized
+                </h2>
+
+                <ol className="mt-12 space-y-4">
+                  {levels.map(({ icon: Icon, name, text, indent }) => (
+                    <motion.li
+                      key={name}
+                      {...rise}
+                      className={`flex items-start gap-5 rounded-2xl border border-slate-200/80 bg-white/85 p-6 shadow-sm shadow-slate-900/[0.02] transition-colors hover:border-cyan-200 sm:p-8 ${indent}`}
+                    >
+                      <Icon
+                        aria-hidden="true"
+                        className="mt-1 size-7 shrink-0 text-cyan-700"
+                      />
+
+                      <div className="min-w-0">
+                        <h3 className="text-2xl font-semibold">{name}</h3>
+                        <p className="mt-1 text-slate-600">{text}</p>
+                      </div>
+                    </motion.li>
+                  ))}
+                </ol>
+              </div>
+            </section>
+
+            {/* Interactive role demo */}
+            <section className="mx-auto grid max-w-6xl gap-10 px-4 py-20 sm:px-8 sm:py-28 lg:grid-cols-[minmax(0,2fr)_minmax(0,3fr)]">
+              <div>
+                <p className="mb-3 text-xs font-bold tracking-[0.16em] text-cyan-700">
+                  PROJECT PERMISSIONS
+                </p>
+
+                <h2 className="text-3xl font-bold tracking-tight sm:text-5xl">
+                  Roles set the rules
+                </h2>
+
+                <p className="mt-5 max-w-md text-lg leading-relaxed text-slate-600">
+                  Each project has an owner, admins and members. Pick a role
+                  to see what it can do.
+                </p>
+              </div>
+
+              <RoleDemo />
+            </section>
+
+            {/* Product details */}
+            <section className="border-t border-slate-200/70 bg-white/45 backdrop-blur-[2px]">
+              <dl className="mx-auto max-w-6xl divide-y divide-slate-200/80 px-4 py-12 sm:px-8 sm:py-16">
+                {details.map((item) => (
+                  <div
+                    key={item.title}
+                    className="grid gap-2 py-8 md:grid-cols-2 md:gap-10"
+                  >
+                    <dt className="text-2xl font-semibold">{item.title}</dt>
+                    <dd className="max-w-lg text-lg leading-relaxed text-slate-600">
+                      {item.text}
+                    </dd>
+                  </div>
+                ))}
+              </dl>
+            </section>
+          </div>
+        </main>
 
         {/* Footer */}
         <footer className="mx-auto flex max-w-6xl flex-col gap-6 px-4 py-14 sm:flex-row sm:items-center sm:justify-between sm:px-8 sm:py-16">
@@ -328,11 +317,12 @@ export default function AboutPage() {
           </Link>
 
           <a
-            href="https://github.com/DXMAN-45"
+            href="https://github.com/DXMAN-45/TaskFlow"
             target="_blank"
             rel="noopener noreferrer"
             className={textLink}
           >
+            <Github aria-hidden="true" className="size-5" />
             GitHub
           </a>
         </footer>
