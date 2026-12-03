@@ -516,7 +516,7 @@ export default function ProjectsPage() {
   const [search, setSearch] = useState("");
   const [priorityFilter, setPriorityFilter] = useState("All priorities");
   const [viewMode, setViewMode] = useState("grid");
-  
+
   const [showProjectModal, setShowProjectModal] = useState(false);
   const [showTaskModal, setShowTaskModal] = useState(false);
   const [editingTaskId, setEditingTaskId] = useState(null);
@@ -535,41 +535,45 @@ export default function ProjectsPage() {
   const [workspaceMembers, setWorkspaceMembers] = useState([]);
   const [selectedMemberIds, setSelectedMemberIds] = useState([]);
   const [membersLoading, setMembersLoading] = useState(false);
-
   const [activeWorkspaceName, setActiveWorkspaceName] = useState("Workspace");
-  
+
   const refreshData = useCallback(async () => {
-    const [projectsResponse, tasksResponse, sessionResponse] = await Promise.all([
+    const workspaceRequest = fetch("/api/workspaces", {
+      cache: "no-store",
+    })
+      .then(async (response) => {
+        if (!response.ok) return null;
+        return response.json();
+      })
+      .catch(() => null);
+
+    const [
+      projectsResponse,
+      tasksResponse,
+      sessionResponse,
+      workspacesData,
+    ] = await Promise.all([
       fetch("/api/projects", { cache: "no-store" }),
       fetch("/api/tasks", { cache: "no-store" }),
       fetch("/api/auth/session", { cache: "no-store" }),
+      workspaceRequest,
     ]);
-    const workspaceRequest = fetch("/api/workspaces", {
-  cache: "no-store",
-})
-  .then(async (response) => {
-    if (!response.ok) return null;
-    return response.json();
-  })
-  .catch(() => null);
-
-const [
-  projectsResponse,
-  tasksResponse,
-  sessionResponse,
-  workspacesData,
-] = await Promise.all([
-  fetch("/api/projects", { cache: "no-store" }),
-  fetch("/api/tasks", { cache: "no-store" }),
-  fetch("/api/auth/session", { cache: "no-store" }),
-  workspaceRequest,
-]);
 
     const [projectsData, tasksData, sessionData] = await Promise.all([
       projectsResponse.json(),
       tasksResponse.json(),
       sessionResponse.json(),
     ]);
+
+    const activeWorkspace = Array.isArray(workspacesData?.workspaces)
+      ? workspacesData.workspaces.find(
+          (workspace) =>
+            String(workspace._id || workspace.id) ===
+            String(workspacesData.activeWorkspaceId)
+        )
+      : null;
+
+    setActiveWorkspaceName(activeWorkspace?.name || "Workspace");
 
     if (!projectsResponse.ok) {
       throw new Error(projectsData.error || "Could not load projects.");
@@ -852,15 +856,7 @@ const [
     setShowDetailsModal(true);
     setOpenMenu(null);
   };
-const activeWorkspace = Array.isArray(workspacesData?.workspaces)
-  ? workspacesData.workspaces.find(
-      (workspace) =>
-        String(workspace._id || workspace.id) ===
-        String(workspacesData.activeWorkspaceId)
-    )
-  : null;
 
-setActiveWorkspaceName(activeWorkspace?.name || "Workspace");
   // ARCHIVE / RESTORE PROJECT
   const toggleArchive = async (project) => {
     if (!canManageProject(project, currentUser.id)) {
@@ -1202,16 +1198,15 @@ setActiveWorkspaceName(activeWorkspace?.name || "Workspace");
                 </p>
               </div>
 
-             <div className="flex items-center gap-2 text-xs text-slate-500">
-  <span className="h-2 w-2 rounded-full bg-emerald-500" />
-
-  <span
-    className="max-w-44 truncate font-medium"
-    title={activeWorkspaceName}
-  >
-    {activeWorkspaceName}
-  </span>
-</div>
+              <div className="flex items-center gap-2 text-xs text-slate-500">
+                <span className="h-2 w-2 rounded-full bg-emerald-500" />
+                <span
+                  className="max-w-44 truncate font-medium"
+                  title={activeWorkspaceName}
+                >
+                  {activeWorkspaceName}
+                </span>
+              </div>
             </div>
 
             {/* SUMMARY CARDS */}
