@@ -8,7 +8,6 @@ import {
   ArrowRight,
   Check,
   FolderKanban,
-  Github,
   Layers,
   Minus,
   SquareCheck,
@@ -319,7 +318,6 @@ export default function AboutPage() {
             rel="noopener noreferrer"
             className={textLink}
           >
-            <Github aria-hidden="true" className="size-5" />
             GitHub
           </a>
         </footer>
