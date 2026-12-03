@@ -6,6 +6,8 @@ import { MotionConfig, motion } from "motion/react";
 import {
   ArrowRight,
   ArrowUpRight,
+  Github,
+  Instagram,
   Mail,
 } from "lucide-react";
 import Navbar from "../component/Navbar";
@@ -24,8 +26,8 @@ const contactLinks = [
     name: "Instagram",
     value: "@dxman_45",
     description: "Connect and say hello on Instagram.",
-    href: "https://www.gram.com/dxman_45/",
-    icon: ,
+    href: "https://www.instagram.com/dxman_45/",
+    icon: Instagram,
     action: "Open Instagram",
     external: true,
   },
@@ -34,7 +36,7 @@ const contactLinks = [
     value: "dxman-45",
     description: "Explore the code and follow the work on GitHub.",
     href: "https://github.com/dxman-45",
-    icon: ,
+    icon: Github,
     action: "View GitHub",
     external: true,
   },
@@ -71,7 +73,10 @@ export default function ContactPage() {
                 className="max-w-3xl"
               >
                 <p className="mb-6 inline-flex items-center gap-2 rounded-full border border-cyan-100 bg-white/75 px-3.5 py-2 text-[11px] font-bold uppercase tracking-[0.16em] text-cyan-800 shadow-sm shadow-cyan-900/5 backdrop-blur-sm">
-                  <span className="h-1.5 w-1.5 rounded-full bg-cyan-600" />
+                  <span
+                    aria-hidden="true"
+                    className="h-1.5 w-1.5 rounded-full bg-cyan-600"
+                  />
                   Contact
                 </p>
 
@@ -81,7 +86,8 @@ export default function ContactPage() {
 
                 <p className="mt-6 max-w-2xl text-base leading-7 text-slate-600 sm:text-lg sm:leading-8">
                   Have a question, an idea, or feedback about TaskFlow? Choose
-                  whichever way works best for you. I&apos;d be glad to hear from you.
+                  whichever way works best for you. I&apos;d be glad to hear from
+                  you.
                 </p>
 
                 <a
