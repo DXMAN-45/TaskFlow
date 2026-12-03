@@ -313,7 +313,7 @@ export default function AboutPage() {
           </Link>
 
           <a
-            href="https://github.com/DXMAN-45/TaskFlow"
+            href="https://github.com/DXMAN-45"
             target="_blank"
             rel="noopener noreferrer"
             className={textLink}
