@@ -20,10 +20,10 @@ const Navbar = () => {
 
   const closeMenu = () => setMenuDisplay(false);
 
-  const handleGetStarted = () => {
-    closeMenu();
-    router.push("/");
-  };
+const handleGetStarted = () => {
+  closeMenu();
+  router.push("/dashboard");
+};
 
   return (
     <header className="absolute top-0 left-0 z-50 w-full px-3 pt-4 sm:px-6 sm:pt-5 lg:px-10">
