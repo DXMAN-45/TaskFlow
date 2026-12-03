@@ -6,8 +6,6 @@ import { MotionConfig, motion } from "motion/react";
 import {
   ArrowRight,
   ArrowUpRight,
-  Github,
-  Instagram,
   Mail,
 } from "lucide-react";
 import Navbar from "../component/Navbar";
@@ -26,8 +24,8 @@ const contactLinks = [
     name: "Instagram",
     value: "@dxman_45",
     description: "Connect and say hello on Instagram.",
-    href: "https://www.instagram.com/dxman_45/",
-    icon: Instagram,
+    href: "https://www.gram.com/dxman_45/",
+    icon: ,
     action: "Open Instagram",
     external: true,
   },
@@ -36,7 +34,7 @@ const contactLinks = [
     value: "dxman-45",
     description: "Explore the code and follow the work on GitHub.",
     href: "https://github.com/dxman-45",
-    icon: Github,
+    icon: ,
     action: "View GitHub",
     external: true,
   },
