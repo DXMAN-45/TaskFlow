@@ -7,7 +7,7 @@ export const metadata = {
 
   title: {
     default: "TaskFlow – Team Task Management",
-    template: "%s",
+    template: "%s – Team Task Management",
   },
 
   description:
