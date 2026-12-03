@@ -740,7 +740,7 @@ export default function HelpCenter() {
 
       <footer className="flex flex-wrap items-center justify-between gap-3 border-t border-slate-200 pt-5 text-[11px] text-slate-400">
         <span>TaskFlow · Help & guidance</span>
-        <Link href="/dashboard" className="font-semibold text-slate-500 transition hover:text-blue-600">
+        <Link href="/" className="font-semibold text-slate-500 transition hover:text-blue-600">
           Back to TaskFlow
         </Link>
       </footer>
