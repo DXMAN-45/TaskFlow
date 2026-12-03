@@ -1509,7 +1509,7 @@ assignedTo: !updatedTask.assignedTo
 
                     {/* TASK TITLE */}
 
-
+<div className="flex min-w-0 items-start gap-3">
                       <button
                         type="button"
                         onClick={() =>
@@ -1679,6 +1679,9 @@ assignedTo: !updatedTask.assignedTo
     />
   </div>
 </div>
+      </article>
+);
+})}
               {/* EMPTY STATE */}
 
               {!isLoading && filteredTasks.length === 0 && (
