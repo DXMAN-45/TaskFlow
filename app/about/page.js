@@ -302,9 +302,10 @@ export default function AboutPage() {
                   </dd>
                 </div>
               ))}
-            </dl>
+                       </dl>
           </section>
-        </main>
+        </div>
+      </main>
 
         {/* Footer */}
         <footer className="mx-auto flex max-w-6xl flex-col gap-6 px-4 py-14 sm:flex-row sm:items-center sm:justify-between sm:px-8 sm:py-16">
