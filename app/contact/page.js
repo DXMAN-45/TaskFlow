@@ -66,9 +66,7 @@ export default function ContactPage() {
                 transition={{ duration: 0.6, ease }}
                 className="max-w-3xl"
               >
-                <p className="mb-6 inline-flex items-center gap-2 rounded-full border border-cyan-100 bg-white/75 px-3.5 py-2 text-[11px] font-bold uppercase tracking-[0.16em] text-cyan-800 shadow-sm backdrop-blur-sm">
-                  Contact
-                </p>
+              
 
                 <h1 className="text-5xl font-bold leading-[1.05] tracking-[-0.055em] text-slate-950 sm:text-7xl lg:text-8xl">
                   Let&apos;s get in touch.
