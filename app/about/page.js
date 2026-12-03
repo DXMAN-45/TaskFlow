@@ -1,4 +1,3 @@
-/* TaskFlow About page — retains the existing sections and project-role demo. */
 "use client";
 
 import { useState } from "react";
@@ -15,21 +14,6 @@ import {
   SquareCheck,
 } from "lucide-react";
 import Navbar from "../component/Navbar";
-
-const tokens = `
-:root {
-  --tf-paper: #f8fafc;
-  --tf-surface: #ffffff;
-  --tf-ink: #0f172a;
-  --tf-muted: #475569;
-  --tf-line: #e2e8f0;
-  --tf-blue: #1d4ed8;
-  --tf-blue-deep: #1e40af;
-  --tf-cyan: #0891b2;
-  --tf-tint: #ecfeff;
-}
-html, body { overflow-x: clip; }
-`;
 
 const levels = [
   {
@@ -55,9 +39,16 @@ const levels = [
 const actions = [
   { label: "Edit the project", roles: ["Owner", "Admin"] },
   { label: "Delete the project", roles: ["Owner"] },
-  { label: "Create and delete project tasks", roles: ["Owner", "Admin"] },
+  {
+    label: "Create and delete project tasks",
+    roles: ["Owner", "Admin"],
+  },
   { label: "Reassign project tasks", roles: ["Owner", "Admin"] },
-  { label: "Update the status of your own task", roles: ["Owner", "Admin", "Member"] },
+  { label: "Update any project task", roles: ["Owner", "Admin"] },
+  {
+    label: "Update a task assigned to you",
+    roles: ["Owner", "Admin", "Member"],
+  },
 ];
 
 const roles = ["Owner", "Admin", "Member"];
@@ -78,25 +69,27 @@ const details = [
 ];
 
 const focus =
-  "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-(--tf-blue)";
+  "focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600";
 
-const primaryButton = `inline-flex min-h-12 items-center gap-2 rounded-full bg-(--tf-blue) px-6 font-semibold text-(--tf-surface) transition-colors hover:bg-(--tf-blue-deep) active:translate-y-px ${focus}`;
+const primaryButton = `inline-flex min-h-12 items-center gap-2 rounded-full bg-blue-700 px-6 font-semibold text-white transition-colors hover:bg-blue-800 active:translate-y-px ${focus}`;
 
-const textLink = `inline-flex min-h-11 items-center gap-2 rounded-md font-medium text-(--tf-ink) underline-offset-4 transition-colors hover:text-(--tf-blue) hover:underline ${focus}`;
+const textLink = `inline-flex min-h-11 items-center gap-2 rounded-md font-medium text-slate-800 underline-offset-4 transition-colors hover:text-blue-700 hover:underline ${focus}`;
 
-// MotionConfig respects the visitor's reduced-motion preference.
 const rise = {
-  initial: { y: 24 },
-  whileInView: { y: 0 },
-  viewport: { once: true, amount: 0.3 },
-  transition: { duration: 0.6, ease: [0.22, 1, 0.36, 1] },
+  initial: { opacity: 0, y: 20 },
+  whileInView: { opacity: 1, y: 0 },
+  viewport: { once: true, amount: 0.25 },
+  transition: {
+    duration: 0.55,
+    ease: [0.22, 1, 0.36, 1],
+  },
 };
 
 function RoleDemo() {
   const [role, setRole] = useState("Owner");
 
   return (
-    <div className="rounded-3xl border border-(--tf-line) bg-(--tf-surface) p-5 shadow-[0_18px_55px_rgba(15,23,42,0.05)] sm:p-8">
+    <div className="rounded-3xl border border-slate-200 bg-white p-5 shadow-[0_18px_55px_rgba(15,23,42,0.05)] sm:p-8">
       <div
         role="group"
         aria-label="Choose a project role"
@@ -110,8 +103,8 @@ function RoleDemo() {
             onClick={() => setRole(item)}
             className={`min-h-11 rounded-full border px-5 font-medium transition-colors active:translate-y-px ${focus} ${
               role === item
-                ? "border-(--tf-blue) bg-gradient-to-r from-blue-700 to-cyan-600 text-white shadow-sm shadow-blue-600/15"
-                : "border-(--tf-line) bg-white text-(--tf-muted) hover:border-(--tf-cyan) hover:text-(--tf-ink)"
+                ? "border-blue-700 bg-gradient-to-r from-blue-700 to-cyan-600 text-white shadow-sm shadow-blue-600/15"
+                : "border-slate-200 bg-white text-slate-600 hover:border-cyan-600 hover:text-slate-900"
             }`}
           >
             {item}
@@ -119,33 +112,62 @@ function RoleDemo() {
         ))}
       </div>
 
-      <ul className="mt-6 divide-y divide-(--tf-line)" aria-live="polite">
+      <p className="mt-5 text-sm text-slate-500" aria-live="polite">
+        Permissions shown for a project {role.toLowerCase()}.
+      </p>
+
+      <ul className="mt-2 divide-y divide-slate-100" aria-live="polite">
         {actions.map((action) => {
           const allowed = action.roles.includes(role);
           const Icon = allowed ? Check : Minus;
 
           return (
-            <li key={action.label} className="flex items-center gap-4 py-4">
+            <li
+              key={action.label}
+              className="flex items-center gap-4 py-4"
+            >
               <motion.span
-                key={`${role}-${allowed}`}
-                initial={{ scale: 0.7 }}
+                key={`${role}-${action.label}-${allowed}`}
+                initial={{ scale: 0.75 }}
                 animate={{ scale: 1 }}
                 className={`grid size-8 shrink-0 place-items-center rounded-full ${
                   allowed
-                    ? "bg-(--tf-tint) text-(--tf-cyan)"
-                    : "bg-(--tf-paper) text-(--tf-muted)"
+                    ? "bg-cyan-50 text-cyan-700"
+                    : "bg-slate-100 text-slate-400"
                 }`}
               >
                 <Icon aria-hidden="true" className="size-4" />
               </motion.span>
-              <span className={allowed ? "text-(--tf-ink)" : "text-(--tf-muted)"}>
+
+              <span
+                className={
+                  allowed ? "text-slate-900" : "text-slate-500"
+                }
+              >
                 {action.label}
-                <span className="sr-only">{allowed ? ": allowed" : ": not allowed"}</span>
+
+                <span className="sr-only">
+                  {allowed ? ": allowed" : ": not allowed"}
+                </span>
               </span>
             </li>
           );
         })}
       </ul>
+
+      {role === "Member" && (
+        <p className="mt-4 rounded-xl bg-blue-50 px-4 py-3 text-sm leading-relaxed text-blue-800">
+          Members can update the status of project tasks assigned to them.
+          They cannot create, delete or reassign project tasks.
+        </p>
+      )}
+
+      {(role === "Owner" || role === "Admin") && (
+        <p className="mt-4 rounded-xl bg-cyan-50 px-4 py-3 text-sm leading-relaxed text-cyan-900">
+          Owners and admins can manage project tasks. Only the project
+          owner can delete the project.
+        </p>
+      )}
     </div>
   );
 }
@@ -153,12 +175,11 @@ function RoleDemo() {
 export default function AboutPage() {
   return (
     <MotionConfig reducedMotion="user">
-      <style>{tokens}</style>
-
-      <div className="min-h-screen overflow-x-clip bg-(--tf-paper) text-(--tf-ink) antialiased">
+      <div className="min-h-screen overflow-x-clip bg-slate-50 text-slate-900 antialiased">
         <Navbar />
 
         <main>
+          {/* Hero */}
           <section className="relative mx-auto max-w-6xl overflow-hidden px-4 pb-20 pt-36 sm:px-8 sm:pb-28 sm:pt-44 lg:pt-48">
             <div
               aria-hidden="true"
@@ -167,20 +188,26 @@ export default function AboutPage() {
 
             <motion.div
               className="relative z-10"
-              initial={{ y: 28 }}
-              animate={{ y: 0 }}
-              transition={rise.transition}
+              initial={{ opacity: 0, y: 24 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{
+                duration: 0.6,
+                ease: [0.22, 1, 0.36, 1],
+              }}
             >
               <p className="mb-6 inline-flex items-center gap-2 rounded-full border border-cyan-100 bg-cyan-50/80 px-3.5 py-2 text-xs font-bold tracking-[0.14em] text-cyan-800">
-                Personal tasks <span aria-hidden="true">·</span> Shared projects
+                Personal tasks
+                <span aria-hidden="true">·</span>
+                Shared projects
               </p>
 
               <h1 className="max-w-4xl break-words text-5xl font-bold leading-[1.05] tracking-tight sm:text-7xl lg:text-8xl">
                 Your tasks and your team&apos;s work.
               </h1>
 
-              <p className="mt-6 max-w-xl text-lg leading-relaxed text-(--tf-muted) sm:text-xl">
-                TaskFlow is a task manager for personal to-dos and shared projects.
+              <p className="mt-6 max-w-xl text-lg leading-relaxed text-slate-600 sm:text-xl">
+                TaskFlow is a task manager for personal to-dos and shared
+                projects.
               </p>
 
               <div className="mt-8 flex flex-wrap items-center gap-x-6 gap-y-3">
@@ -196,7 +223,8 @@ export default function AboutPage() {
             </motion.div>
           </section>
 
-          <section className="border-y border-(--tf-line) bg-(--tf-surface)">
+          {/* Workspace → Project → Task */}
+          <section className="border-y border-slate-200 bg-white">
             <div className="mx-auto max-w-6xl px-4 py-20 sm:px-8 sm:py-28">
               <h2 className="max-w-2xl text-3xl font-bold tracking-tight sm:text-5xl">
                 How work is organized
@@ -207,13 +235,16 @@ export default function AboutPage() {
                   <motion.li
                     key={name}
                     {...rise}
-                    className={`flex items-start gap-5 rounded-2xl border border-(--tf-line) bg-(--tf-paper) p-6 transition-colors hover:border-cyan-200 sm:p-8 ${indent}`}
+                    className={`flex items-start gap-5 rounded-2xl border border-slate-200 bg-slate-50 p-6 transition-colors hover:border-cyan-200 sm:p-8 ${indent}`}
                   >
-                    <Icon aria-hidden="true" className="mt-1 size-7 shrink-0 text-(--tf-cyan)" />
+                    <Icon
+                      aria-hidden="true"
+                      className="mt-1 size-7 shrink-0 text-cyan-700"
+                    />
 
                     <div className="min-w-0">
                       <h3 className="text-2xl font-semibold">{name}</h3>
-                      <p className="mt-1 text-(--tf-muted)">{text}</p>
+                      <p className="mt-1 text-slate-600">{text}</p>
                     </div>
                   </motion.li>
                 ))}
@@ -221,9 +252,10 @@ export default function AboutPage() {
             </div>
           </section>
 
+          {/* Interactive role demo */}
           <section className="mx-auto grid max-w-6xl gap-10 px-4 py-20 sm:px-8 sm:py-28 lg:grid-cols-[minmax(0,2fr)_minmax(0,3fr)]">
             <div>
-              <p className="mb-3 text-xs font-bold tracking-[0.16em] text-(--tf-cyan)">
+              <p className="mb-3 text-xs font-bold tracking-[0.16em] text-cyan-700">
                 PROJECT PERMISSIONS
               </p>
 
@@ -231,31 +263,42 @@ export default function AboutPage() {
                 Roles set the rules
               </h2>
 
-              <p className="mt-5 max-w-md text-lg leading-relaxed text-(--tf-muted)">
-                Each project has an owner, admins and members. Pick a role to see what it can do.
+              <p className="mt-5 max-w-md text-lg leading-relaxed text-slate-600">
+                Each project has an owner, admins and members. Pick a role
+                to see what it can do.
               </p>
             </div>
 
             <RoleDemo />
           </section>
 
-          <section className="border-t border-(--tf-line) bg-(--tf-surface)">
-            <dl className="mx-auto max-w-6xl divide-y divide-(--tf-line) px-4 py-12 sm:px-8 sm:py-16">
+          {/* Product details */}
+          <section className="border-t border-slate-200 bg-white">
+            <dl className="mx-auto max-w-6xl divide-y divide-slate-200 px-4 py-12 sm:px-8 sm:py-16">
               {details.map((item) => (
-                <div key={item.title} className="grid gap-2 py-8 md:grid-cols-2 md:gap-10">
-                  <dt className="text-2xl font-semibold">{item.title}</dt>
-                  <dd className="max-w-lg text-lg leading-relaxed text-(--tf-muted)">{item.text}</dd>
+                <div
+                  key={item.title}
+                  className="grid gap-2 py-8 md:grid-cols-2 md:gap-10"
+                >
+                  <dt className="text-2xl font-semibold">
+                    {item.title}
+                  </dt>
+
+                  <dd className="max-w-lg text-lg leading-relaxed text-slate-600">
+                    {item.text}
+                  </dd>
                 </div>
               ))}
             </dl>
           </section>
         </main>
 
+        {/* Footer */}
         <footer className="mx-auto flex max-w-6xl flex-col gap-6 px-4 py-14 sm:flex-row sm:items-center sm:justify-between sm:px-8 sm:py-16">
           <Link
             href="/"
             aria-label="TaskFlow home"
-            className={`inline-flex w-fit items-center gap-3 rounded-md ${focus}`}
+            className={`inline-flex min-h-11 w-fit items-center gap-3 rounded-md ${focus}`}
           >
             <Image
               src="/icon.png"
