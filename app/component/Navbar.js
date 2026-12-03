@@ -33,7 +33,7 @@ const Navbar = () => {
       >
         {/* Logo */}
         <Link
-          href="/dashboard"
+          href="/"
           onClick={closeMenu}
           className="flex shrink-0 items-center gap-2.5"
           aria-label="TaskFlow home"
