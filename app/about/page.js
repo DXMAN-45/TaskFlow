@@ -199,11 +199,7 @@ export default function AboutPage() {
                   ease: [0.22, 1, 0.36, 1],
                 }}
               >
-                <p className="mb-6 inline-flex items-center gap-2 rounded-full border border-cyan-100 bg-white/70 px-3.5 py-2 text-xs font-bold tracking-[0.14em] text-cyan-800 backdrop-blur-sm">
-                  Personal tasks
-                  <span aria-hidden="true">·</span>
-                  Shared projects
-                </p>
+              
 
                 <h1 className="max-w-4xl break-words text-5xl font-bold leading-[1.05] tracking-tight sm:text-7xl lg:text-8xl">
                   Your tasks and your team&apos;s work.
