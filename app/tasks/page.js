@@ -1,3 +1,4 @@
+
 "use client";
 
 import { useCallback, useEffect, useMemo, useState } from "react";
@@ -123,6 +124,11 @@ export default function TaskPage() {
 
   const [currentUserId, setCurrentUserId] = useState("");
   const [currentUserName, setCurrentUserName] = useState("You");
+  const [activeWorkspaceName, setActiveWorkspaceName] = useState("Workspace");
+
+  const [selectedTaskIds, setSelectedTaskIds] = useState([]);
+  const [isBulkActionRunning, setIsBulkActionRunning] = useState(false);
+  const [showBulkDeleteConfirm, setShowBulkDeleteConfirm] = useState(false);
 
   const [isLoading, setIsLoading] = useState(true);
   const [isSubmitting, setIsSubmitting] = useState(false);
@@ -179,10 +185,12 @@ export default function TaskPage() {
         tasksResponse,
         projectsResponse,
         sessionResponse,
+        workspacesResponse,
       ] = await Promise.all([
         fetch("/api/tasks", { cache: "no-store" }),
         fetch("/api/projects", { cache: "no-store" }),
         fetch("/api/auth/session", { cache: "no-store" }),
+        fetch("/api/workspaces", { cache: "no-store" }).catch(() => null),
       ]);
 
       const [
@@ -220,6 +228,26 @@ export default function TaskPage() {
         sessionData.user.email ||
         "You";
 
+      let workspacesData = null;
+
+      if (workspacesResponse?.ok) {
+        try {
+          workspacesData = await workspacesResponse.json();
+        } catch {
+          workspacesData = null;
+        }
+      }
+
+      const activeWorkspace = Array.isArray(workspacesData?.workspaces)
+        ? workspacesData.workspaces.find(
+            (workspace) =>
+              String(workspace._id || workspace.id) ===
+              String(workspacesData.activeWorkspaceId)
+          )
+        : null;
+
+      setActiveWorkspaceName(activeWorkspace?.name || "Workspace");
+
       const loadedProjects = projectsData.projects || [];
 
       const projectById = new Map(
@@ -251,6 +279,7 @@ export default function TaskPage() {
 
           return {
             id: String(task._id),
+
             title: task.title,
             description: task.description || "",
 
@@ -497,6 +526,50 @@ const myTasks = normalizedTasks.filter((task) =>
       return matchesFilter && matchesSearch;
     });
   }, [tasks, activeFilter, search]);
+
+  // ========================================
+  // BULK SELECTION
+  // ========================================
+
+  // A task can be selected when the current user can either update or delete it.
+  // The bulk actions still apply the existing permission check to each task.
+  const selectableFilteredTasks = filteredTasks.filter(
+    (task) => canUpdateTask(task) || canDeleteTask(task)
+  );
+
+  const selectedVisibleTasks = selectableFilteredTasks.filter(
+    (task) => selectedTaskIds.includes(task.id)
+  );
+
+  const selectedCompletableTasks = selectedVisibleTasks.filter(
+    (task) => canUpdateTask(task) && task.status !== "Completed"
+  );
+
+  const selectedDeletableTasks = selectedVisibleTasks.filter(
+    (task) => canDeleteTask(task)
+  );
+
+  const isAllVisibleSelected =
+    selectableFilteredTasks.length > 0 &&
+    selectableFilteredTasks.every((task) => selectedTaskIds.includes(task.id));
+
+  const toggleTaskSelection = (taskId, checked) => {
+    setSelectedTaskIds((current) =>
+      checked
+        ? [...new Set([...current, taskId])]
+        : current.filter((id) => id !== taskId)
+    );
+  };
+
+  const toggleAllVisibleTasks = (checked) => {
+    const visibleIds = selectableFilteredTasks.map((task) => task.id);
+
+    setSelectedTaskIds((current) =>
+      checked
+        ? [...new Set([...current, ...visibleIds])]
+        : current.filter((id) => !visibleIds.includes(id))
+    );
+  };
 
   // ========================================
   // RESET FORM
@@ -767,6 +840,8 @@ const myTasks = normalizedTasks.filter((task) =>
 
 
   // MOVE PROJECT TASK TO PERSONAL
+
+
   const handleMoveTaskToPersonal = async () => {
     if (!selectedTask?.projectId || isMovingTask) return;
 
@@ -822,7 +897,7 @@ const myTasks = normalizedTasks.filter((task) =>
       setMoveProjectId("");
     } catch (error) {
       setMoveError(
-        error.message || "Unable to move task."
+        error.message || "Unable to move task to Personal."
       );
     } finally {
       setIsMovingTask(false);
@@ -876,6 +951,134 @@ const myTasks = normalizedTasks.filter((task) =>
       );
 
       setTaskToDelete(null);
+    }
+  };
+
+  // ========================================
+  // BULK COMPLETE SELECTED TASKS
+  // ========================================
+
+  const handleBulkComplete = async () => {
+    const eligibleTasks = selectedCompletableTasks;
+
+    if (!eligibleTasks.length || isBulkActionRunning) return;
+
+    setIsBulkActionRunning(true);
+    setPageError("");
+
+    try {
+      const results = await Promise.allSettled(
+        eligibleTasks.map(async (task) => {
+          const response = await fetch(`/api/tasks/${task.id}`, {
+            method: "PATCH",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ status: "Completed" }),
+          });
+
+          const data = await response.json().catch(() => ({}));
+
+          if (!response.ok) {
+            throw new Error(data.message || data.error || `Unable to complete "${task.title}".`);
+          }
+
+          return task.id;
+        })
+      );
+
+      const successfulIds = results
+        .filter((result) => result.status === "fulfilled")
+        .map((result) => result.value);
+      const failedCount = results.length - successfulIds.length;
+      const successfulIdSet = new Set(successfulIds);
+
+      if (successfulIds.length) {
+        setTasks((current) =>
+          current.map((task) =>
+            successfulIdSet.has(task.id)
+              ? { ...task, status: "Completed", overdue: false }
+              : task
+          )
+        );
+
+        setSelectedTask((current) =>
+          current && successfulIdSet.has(current.id)
+            ? { ...current, status: "Completed", overdue: false }
+            : current
+        );
+
+        setSelectedTaskIds((current) =>
+          current.filter((id) => !successfulIdSet.has(id))
+        );
+      }
+
+      if (failedCount) {
+        setPageError(
+          `Completed ${successfulIds.length} of ${eligibleTasks.length} eligible tasks. ${failedCount} could not be updated.`
+        );
+      }
+    } finally {
+      setIsBulkActionRunning(false);
+    }
+  };
+
+  // ========================================
+  // BULK DELETE SELECTED TASKS
+  // ========================================
+
+  const handleBulkDelete = async () => {
+    const eligibleTasks = selectedDeletableTasks;
+
+    if (!eligibleTasks.length || isBulkActionRunning) return;
+
+    setIsBulkActionRunning(true);
+    setPageError("");
+
+    try {
+      const results = await Promise.allSettled(
+        eligibleTasks.map(async (task) => {
+          const response = await fetch(`/api/tasks/${task.id}`, {
+            method: "DELETE",
+          });
+
+          const data = await response.json().catch(() => ({}));
+
+          if (!response.ok) {
+            throw new Error(data.message || data.error || `Unable to delete "${task.title}".`);
+          }
+
+          return task.id;
+        })
+      );
+
+      const successfulIds = results
+        .filter((result) => result.status === "fulfilled")
+        .map((result) => result.value);
+      const failedCount = results.length - successfulIds.length;
+      const successfulIdSet = new Set(successfulIds);
+
+      if (successfulIds.length) {
+        setTasks((current) =>
+          current.filter((task) => !successfulIdSet.has(task.id))
+        );
+
+        setSelectedTask((current) =>
+          current && successfulIdSet.has(current.id) ? null : current
+        );
+
+        setSelectedTaskIds((current) =>
+          current.filter((id) => !successfulIdSet.has(id))
+        );
+      }
+
+      setShowBulkDeleteConfirm(false);
+
+      if (failedCount) {
+        setPageError(
+          `Deleted ${successfulIds.length} of ${eligibleTasks.length} eligible tasks. ${failedCount} could not be deleted.`
+        );
+      }
+    } finally {
+      setIsBulkActionRunning(false);
     }
   };
 
@@ -1035,8 +1238,13 @@ assignedTo: !updatedTask.assignedTo
         <header className="sticky top-0 z-30 border-b border-slate-200/80 bg-white/95 backdrop-blur-xl">
           <div className="flex min-h-[76px] items-center justify-between gap-3 px-4 py-3 sm:px-6 lg:px-8">
 
-            <div className="hidden items-center gap-2 text-sm text-slate-400 lg:flex">
-              Workspace
+            <div className="hidden min-w-0 items-center gap-2 text-sm text-slate-400 lg:flex">
+              <span
+                className="max-w-44 truncate"
+                title={activeWorkspaceName}
+              >
+                {activeWorkspaceName}
+              </span>
               <span>/</span>
               <span className="font-semibold text-slate-800">
                 My tasks
@@ -1047,9 +1255,10 @@ assignedTo: !updatedTask.assignedTo
               <input
                 type="search"
                 value={search}
-                onChange={(event) =>
-                  setSearch(event.target.value)
-                }
+                onChange={(event) => {
+                  setSearch(event.target.value);
+                  setSelectedTaskIds([]);
+                }}
                 placeholder="Search your tasks..."
                 aria-label="Search tasks"
                 className="w-full rounded-xl border border-slate-200 bg-slate-50 px-4 py-3 text-base text-slate-700 outline-none transition placeholder:text-slate-400 focus:border-blue-400 focus:bg-white focus:ring-4 focus:ring-blue-500/10 sm:text-sm"
@@ -1204,9 +1413,10 @@ assignedTo: !updatedTask.assignedTo
                     <button
                       key={filter}
                       type="button"
-                      onClick={() =>
-                        setActiveFilter(filter)
-                      }
+                      onClick={() => {
+                        setActiveFilter(filter);
+                        setSelectedTaskIds([]);
+                      }}
                       aria-pressed={isActive}
                       className={`min-h-10 shrink-0 rounded-xl px-4 text-xs font-semibold transition sm:text-sm ${isActive
                         ? "bg-blue-600 text-white shadow-sm shadow-blue-500/20"
@@ -1217,6 +1427,60 @@ assignedTo: !updatedTask.assignedTo
                     </button>
                   );
                 })}
+              </div>
+
+              {/* BULK SELECTION AND ACTIONS */}
+              <div className="flex flex-col gap-3 rounded-xl bg-slate-50 px-3 py-3 sm:flex-row sm:items-center sm:justify-between">
+                <label className="flex min-h-10 cursor-pointer items-center gap-2 text-sm font-medium text-slate-600">
+                  <input
+                    type="checkbox"
+                    checked={isAllVisibleSelected}
+                    disabled={selectableFilteredTasks.length === 0 || isBulkActionRunning}
+                    onChange={(event) => toggleAllVisibleTasks(event.target.checked)}
+                    className="h-4 w-4 rounded border-slate-300 accent-blue-600"
+                  />
+                  Select visible tasks
+                  <span className="text-xs text-slate-400">
+                    ({selectableFilteredTasks.length})
+                  </span>
+                </label>
+
+                {selectedVisibleTasks.length > 0 && (
+                  <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
+                    <span className="text-xs font-semibold text-slate-500">
+                      {selectedVisibleTasks.length} selected
+                    </span>
+
+                    <button
+                      type="button"
+                      onClick={handleBulkComplete}
+                      disabled={selectedCompletableTasks.length === 0 || isBulkActionRunning}
+                      className="min-h-10 rounded-lg bg-emerald-600 px-4 text-xs font-semibold text-white transition hover:bg-emerald-700 disabled:cursor-not-allowed disabled:opacity-40"
+                    >
+                      {isBulkActionRunning
+                        ? "Working..."
+                        : `Complete (${selectedCompletableTasks.length})`}
+                    </button>
+
+                    <button
+                      type="button"
+                      onClick={() => setShowBulkDeleteConfirm(true)}
+                      disabled={selectedDeletableTasks.length === 0 || isBulkActionRunning}
+                      className="min-h-10 rounded-lg border border-rose-200 bg-white px-4 text-xs font-semibold text-rose-600 transition hover:bg-rose-50 disabled:cursor-not-allowed disabled:opacity-40"
+                    >
+                      Delete ({selectedDeletableTasks.length})
+                    </button>
+
+                    <button
+                      type="button"
+                      onClick={() => setSelectedTaskIds([])}
+                      disabled={isBulkActionRunning}
+                      className="min-h-10 rounded-lg px-3 text-xs font-semibold text-slate-500 transition hover:bg-white hover:text-slate-800 disabled:opacity-40"
+                    >
+                      Clear selection
+                    </button>
+                  </div>
+                )}
               </div>
             </div>
 
@@ -1246,6 +1510,19 @@ assignedTo: !updatedTask.assignedTo
                     {/* TASK TITLE */}
 
                     <div className="flex min-w-0 items-start gap-3">
+                      <label className="mt-1 flex shrink-0 items-center" title="Select task">
+                        <input
+                          type="checkbox"
+                          checked={selectedTaskIds.includes(task.id)}
+                          disabled={(!canUpdateTask(task) && !canDeleteTask(task)) || isBulkActionRunning}
+                          onChange={(event) =>
+                            toggleTaskSelection(task.id, event.target.checked)
+                          }
+                          aria-label={`Select task ${task.title}`}
+                          className="h-4 w-4 rounded border-slate-300 accent-blue-600 disabled:cursor-not-allowed disabled:opacity-30"
+                        />
+                      </label>
+
                       <button
                         type="button"
                         onClick={() =>
@@ -1435,6 +1712,7 @@ assignedTo: !updatedTask.assignedTo
                     onClick={() => {
                       setSearch("");
                       setActiveFilter("All tasks");
+                      setSelectedTaskIds([]);
                     }}
                     className="mt-4 min-h-10 rounded-xl px-4 text-sm font-semibold text-blue-600 hover:bg-blue-50"
                   >
@@ -1684,6 +1962,7 @@ assignedTo: !updatedTask.assignedTo
                     onChange={(event) =>
                       setForm({
                         ...form,
+
                         priority: event.target.value,
                       })
                     }
@@ -1964,6 +2243,7 @@ assignedTo: !updatedTask.assignedTo
             <div>
               <h3 className="text-sm font-bold text-slate-900">
                 Move to project
+
               </h3>
 
               <p className="mt-1 text-xs leading-5 text-slate-500">
@@ -2124,6 +2404,60 @@ assignedTo: !updatedTask.assignedTo
       {/* ======================================
           DELETE CONFIRMATION MODAL
       ====================================== */}
+
+      {/* ======================================
+          BULK DELETE CONFIRMATION MODAL
+      ====================================== */}
+
+      {showBulkDeleteConfirm && (
+        <div
+          className="fixed inset-0 z-[125] flex items-center justify-center bg-slate-950/55 p-4 backdrop-blur-sm"
+          onMouseDown={(event) => {
+            if (event.target === event.currentTarget && !isBulkActionRunning) {
+              setShowBulkDeleteConfirm(false);
+            }
+          }}
+        >
+          <section
+            role="alertdialog"
+            aria-modal="true"
+            aria-labelledby="bulk-delete-title"
+            className="w-full max-w-md rounded-2xl bg-white p-6 shadow-2xl"
+          >
+            <div className="flex h-12 w-12 items-center justify-center rounded-xl bg-rose-50 text-rose-600">
+              <span className="text-2xl font-bold">!</span>
+            </div>
+
+            <h2 id="bulk-delete-title" className="mt-4 text-lg font-bold text-slate-900">
+              Delete {selectedDeletableTasks.length} selected {selectedDeletableTasks.length === 1 ? "task" : "tasks"}?
+            </h2>
+
+            <p className="mt-2 text-sm leading-6 text-slate-500">
+              This permanently deletes the selected tasks that you have permission to delete. This action cannot be undone.
+            </p>
+
+            <div className="mt-6 flex flex-col-reverse gap-3 sm:flex-row sm:justify-end">
+              <button
+                type="button"
+                disabled={isBulkActionRunning}
+                onClick={() => setShowBulkDeleteConfirm(false)}
+                className="min-h-11 rounded-xl border border-slate-200 px-5 text-sm font-semibold text-slate-600 transition hover:bg-slate-50 disabled:opacity-50"
+              >
+                Cancel
+              </button>
+
+              <button
+                type="button"
+                disabled={isBulkActionRunning || selectedDeletableTasks.length === 0}
+                onClick={handleBulkDelete}
+                className="min-h-11 rounded-xl bg-rose-600 px-5 text-sm font-semibold text-white transition hover:bg-rose-700 disabled:cursor-not-allowed disabled:opacity-60"
+              >
+                {isBulkActionRunning ? "Deleting..." : "Yes, delete selected"}
+              </button>
+            </div>
+          </section>
+        </div>
+      )}
 
       {taskToDelete && (
         <div
@@ -2343,7 +2677,7 @@ assignedTo: !updatedTask.assignedTo
           </section>
         </div>
       )}
+
     </main>
   );
 }
-
