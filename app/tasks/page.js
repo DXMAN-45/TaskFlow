@@ -1509,19 +1509,6 @@ assignedTo: !updatedTask.assignedTo
 
                     {/* TASK TITLE */}
 
-                    <div className="flex min-w-0 items-start gap-3">
-                      <label className="mt-1 flex shrink-0 items-center" title="Select task">
-                        <input
-                          type="checkbox"
-                          checked={selectedTaskIds.includes(task.id)}
-                          disabled={(!canUpdateTask(task) && !canDeleteTask(task)) || isBulkActionRunning}
-                          onChange={(event) =>
-                            toggleTaskSelection(task.id, event.target.checked)
-                          }
-                          aria-label={`Select task ${task.title}`}
-                          className="h-4 w-4 rounded border-slate-300 accent-blue-600 disabled:cursor-not-allowed disabled:opacity-30"
-                        />
-                      </label>
 
                       <button
                         type="button"
@@ -1640,56 +1627,58 @@ assignedTo: !updatedTask.assignedTo
 
                     {/* STATUS */}
 
-                    <div className="flex items-center justify-between gap-3 md:block">
-                      <span className="text-xs text-slate-400 md:hidden">
-                        Status
-                      </span>
+                  {/* STATUS + MULTISELECT CHECKBOX */}
 
-                      <div className="flex flex-wrap items-center gap-2">
-                        {canUpdateTask(task) ? (
-                          <select
-                            value={task.status}
-                            onChange={(event) =>
-                              updateStatus(
-                                task.id,
-                                event.target.value
-                              )
-                            }
-                            aria-label={`Change status for ${task.title}`}
-                            className={`min-h-9 max-w-full rounded-lg border-0 px-2.5 py-1.5 text-xs font-semibold outline-none focus-visible:ring-2 focus-visible:ring-blue-500 ${statusStyles[status]
-                              }`}
-                          >
-                            <option value="To do">
-                              To do
-                            </option>
-                            <option value="In progress">
-                              In progress
-                            </option>
-                            <option value="Completed">
-                              Completed
-                            </option>
-                          </select>
-                        ) : (
-                          <span
-                            className={`rounded-lg px-3 py-2 text-xs font-semibold ${statusStyles[status]}`}
-                            title="Only the assignee can update this task"
-                          >
-                            {status}
-                          </span>
-                        )}
+<div className="flex items-center justify-between gap-3 md:flex md:justify-end">
+  <span className="text-xs text-slate-400 md:hidden">
+    Status
+  </span>
 
-                        {status === "Overdue" && (
-                          <span className="rounded-md bg-rose-50 px-2 py-1 text-[10px] font-bold text-rose-600">
-                            Overdue
-                          </span>
-                        )}
-                      </div>
-                    </div>
+  <div className="flex flex-wrap items-center justify-end gap-2">
+    {canUpdateTask(task) ? (
+      <select
+        value={task.status}
+        onChange={(event) =>
+          updateStatus(task.id, event.target.value)
+        }
+        aria-label={`Change status for ${task.title}`}
+        className={`min-h-9 max-w-full rounded-lg border-0 px-2.5 py-1.5 text-xs font-semibold outline-none focus-visible:ring-2 focus-visible:ring-blue-500 ${statusStyles[status]}`}
+      >
+        <option value="To do">To do</option>
+        <option value="In progress">In progress</option>
+        <option value="Completed">Completed</option>
+      </select>
+    ) : (
+      <span
+        className={`rounded-lg px-3 py-2 text-xs font-semibold ${statusStyles[status]}`}
+      >
+        {status}
+      </span>
+    )}
 
-                  </article>
-                );
-              })}
+    {status === "Overdue" && (
+      <span className="rounded-md bg-rose-50 px-2 py-1 text-[10px] font-bold text-rose-600">
+        Overdue
+      </span>
+    )}
 
+    {/* MULTISELECT CHECKBOX */}
+    <input
+      type="checkbox"
+      checked={selectedTaskIds.includes(task.id)}
+      disabled={
+        (!canUpdateTask(task) && !canDeleteTask(task)) ||
+        isBulkActionRunning
+      }
+      onChange={(event) =>
+        toggleTaskSelection(task.id, event.target.checked)
+      }
+      aria-label={`Select task ${task.title}`}
+      title="Select task"
+      className="ml-1 h-4 w-4 shrink-0 cursor-pointer rounded border-slate-300 accent-blue-600"
+    />
+  </div>
+</div>
               {/* EMPTY STATE */}
 
               {!isLoading && filteredTasks.length === 0 && (
