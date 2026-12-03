@@ -22,7 +22,7 @@ const Navbar = () => {
 
   const handleGetStarted = () => {
     closeMenu();
-    router.push("/dashboard");
+    router.push("/");
   };
 
   return (
