@@ -177,12 +177,12 @@ export default function AboutPage() {
       <div className="min-h-screen overflow-x-clip bg-slate-50 text-slate-900 antialiased">
         <Navbar />
 
-        <main>
+        <main className = "bg-cyan-200/35 blur-3xl">
           {/* Hero */}
           <section className="relative mx-auto max-w-6xl overflow-hidden px-4 pb-20 pt-36 sm:px-8 sm:pb-28 sm:pt-44 lg:pt-48">
             <div
               aria-hidden="true"
-              className="pointer-events-none absolute -right-20 top-24 hidden size-96 rounded-full bg-cyan-200/35 blur-3xl sm:block"
+              className="pointer-events-none absolute -right-20 top-24 hidden size-96 rounded-full  sm:block"
             />
 
             <motion.div
