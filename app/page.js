@@ -687,7 +687,7 @@ export default function Home() {
       <footer className="border-t border-slate-200/80 bg-white px-5 py-6 sm:px-8 lg:px-12">
         <div className="mx-auto flex max-w-6xl flex-col items-center justify-between gap-3 text-center sm:flex-row sm:text-left">
     <Link
-  href="/dashboard"
+  href="/"
   className="inline-flex items-center gap-2.5"
   aria-label="TaskFlow home"
 >
