@@ -469,7 +469,7 @@ export default function DashboardClient({ user = {} }) {
     activeWorkspaceId: "",
     userId: "",
     userName: user?.name || "there",
-    userImage: user?.image || null,
+    userImage: user?.avatarUrl || user?.image || null,
     userEmail: user?.email || "",
   });
 
@@ -589,9 +589,11 @@ export default function DashboardClient({ user = {} }) {
             userName,
 
             userImage:
-              sessionUser?.image ||
-              user?.image ||
-              null,
+  sessionUser?.avatarUrl ||
+  sessionUser?.image ||
+  user?.avatarUrl ||
+  user?.image ||
+  null,
 
             userEmail:
               sessionUser?.email ||
@@ -620,12 +622,13 @@ export default function DashboardClient({ user = {} }) {
     return () => {
       isMounted = false;
     };
-  }, [
-    refreshKey,
-    user?.email,
-    user?.image,
-    user?.name,
-  ]);
+}, [
+  refreshKey,
+  user?.email,
+  user?.avatarUrl,
+  user?.image,
+  user?.name,
+]);
 
   const {
     tasks,
