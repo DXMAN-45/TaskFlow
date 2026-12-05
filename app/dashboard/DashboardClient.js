@@ -1654,7 +1654,7 @@ export default function DashboardClient({ user = {} }) {
                       )}
 
                       <Link
-                        href="/teams"
+                        href="/team"
                         className="mt-5 flex h-10 w-full items-center justify-center gap-2 rounded-xl border border-slate-200 text-xs font-semibold text-slate-600 transition hover:bg-slate-50 hover:text-slate-900"
                       >
                         <Users size={14} />
