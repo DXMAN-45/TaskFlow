@@ -51,7 +51,10 @@ const Sidebarmob = ({ active }) => {
   };
 
   const userName = session?.user?.name || "User";
-
+const profileImage =
+  session?.user?.avatarUrl ||
+  session?.user?.image ||
+  null;
   const initials = userName
     .trim()
     .split(/\s+/)
@@ -130,26 +133,28 @@ const Sidebarmob = ({ active }) => {
       {/* Bottom section */}
       <section className="flex flex-col items-center gap-3">
 
-        {/* User profile */}
-        <div
-          title={userName}
-          className="flex h-12 w-12 items-center justify-center rounded-xl border border-white/10 bg-white/5"
-        >
-          {session?.user?.image ? (
-            <Image onClick={() => router.push("/setting")}
-              src={session.user.image}
-              alt="Profile"
-              width={38}
-              height={38}
-              unoptimized
-              className="h-[38px] w-[38px] rounded-lg object-cover"
-            />
-          ) : (
-            <div className="flex h-[38px] w-[38px] items-center justify-center rounded-lg bg-blue-600 text-sm font-bold text-white">
-              {initials}
-            </div>
-          )}
-        </div>
+       {/* User profile */}
+<Link
+  href="/setting"
+  title={userName}
+  aria-label="Open profile settings"
+  className="flex h-12 w-12 items-center justify-center rounded-xl border border-white/10 bg-white/5 transition hover:bg-white/10"
+>
+  {profileImage ? (
+    <Image
+      src={profileImage}
+      alt="Profile"
+      width={38}
+      height={38}
+      unoptimized
+      className="h-[38px] w-[38px] rounded-lg object-cover"
+    />
+  ) : (
+    <div className="flex h-[38px] w-[38px] items-center justify-center rounded-lg bg-blue-600 text-sm font-bold text-white">
+      {initials}
+    </div>
+  )}
+</Link>
 
         {/* Divider */}
         <div className="mx-2 h-px w-10 bg-white/10" />
