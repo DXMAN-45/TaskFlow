@@ -132,7 +132,7 @@ export default function TaskPage() {
 
   const [isLoading, setIsLoading] = useState(true);
   const [isSubmitting, setIsSubmitting] = useState(false);
-
+const [isDeletingTask, setIsDeletingTask] = useState(false);
   const [pageError, setPageError] = useState("");
 
   const [activeFilter, setActiveFilter] = useState("All tasks");
@@ -903,57 +903,54 @@ const myTasks = normalizedTasks.filter((task) =>
       setIsMovingTask(false);
     }
   };
-  // ========================================
-  // DELETE TASK
-  // ========================================
+ // DELETE TASK
+const handleDeleteTask = async () => {
+  if (!taskToDelete || isDeletingTask) return;
 
-  const handleDeleteTask = async () => {
-    if (
-      !taskToDelete ||
-      !canDeleteTask(taskToDelete)
-    ) {
-      setTaskToDelete(null);
-      return;
+  if (!canDeleteTask(taskToDelete)) {
+    setTaskToDelete(null);
+    return;
+  }
+
+  setIsDeletingTask(true);
+
+  try {
+    const response = await fetch(
+      `/api/tasks/${taskToDelete.id}`,
+      {
+        method: "DELETE",
+      }
+    );
+
+    const data = await response.json();
+
+    if (!response.ok) {
+      throw new Error(
+        data.message || "Unable to delete task."
+      );
     }
 
-    try {
-      const response = await fetch(
-        `/api/tasks/${taskToDelete.id}`,
-        {
-          method: "DELETE",
-        }
-      );
+    setTasks((current) =>
+      current.filter((task) => task.id !== taskToDelete.id)
+    );
 
-      const data = await response.json();
-
-      if (!response.ok) {
-        throw new Error(
-          data.message || "Unable to delete task."
-        );
-      }
-
-      setTasks((current) =>
-        current.filter(
-          (task) => task.id !== taskToDelete.id
-        )
-      );
-
-      if (selectedTask?.id === taskToDelete.id) {
-        setSelectedTask(null);
-      }
-
-      setTaskToDelete(null);
-    } catch (error) {
-      console.error("Task deletion error:", error);
-
-      setPageError(
-        error.message || "Unable to delete task."
-      );
-
-      setTaskToDelete(null);
+    if (selectedTask?.id === taskToDelete.id) {
+      setSelectedTask(null);
     }
-  };
 
+    setTaskToDelete(null);
+  } catch (error) {
+    console.error("Task deletion error:", error);
+
+    setPageError(
+      error.message || "Unable to delete task."
+    );
+
+    setTaskToDelete(null);
+  } finally {
+    setIsDeletingTask(false);
+  }
+};
   // ========================================
   // BULK COMPLETE SELECTED TASKS
   // ========================================
@@ -2455,7 +2452,7 @@ assignedTo: !updatedTask.assignedTo
         <div
           className="fixed inset-0 z-[120] flex items-center justify-center bg-slate-950/50 p-4 backdrop-blur-sm"
           onMouseDown={(event) => {
-            if (event.target === event.currentTarget) {
+            if (event.target === event.currentTarget && !isDeletingTask) {
               setTaskToDelete(null);
             }
           }}
@@ -2482,23 +2479,33 @@ assignedTo: !updatedTask.assignedTo
               action cannot be undone.
             </p>
 
-            <div className="mt-6 flex flex-col-reverse gap-3 sm:flex-row sm:justify-end">
-              <button
-                type="button"
-                onClick={() => setTaskToDelete(null)}
-                className="min-h-11 rounded-xl border border-slate-200 px-5 text-sm font-semibold text-slate-600 transition hover:bg-slate-50"
-              >
-                Cancel
-              </button>
+           <div className="mt-6 flex flex-col-reverse gap-3 sm:flex-row sm:justify-end">
+  <button
+    type="button"
+    onClick={() => setTaskToDelete(null)}
+    disabled={isDeletingTask}
+    className="min-h-11 rounded-xl border border-slate-200 px-5 text-sm font-semibold text-slate-600 transition hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-50"
+  >
+    Cancel
+  </button>
 
-              <button
-                type="button"
-                onClick={handleDeleteTask}
-                className="min-h-11 rounded-xl bg-rose-600 px-5 text-sm font-semibold text-white transition hover:bg-rose-700"
-              >
-                Yes, delete task
-              </button>
-            </div>
+  <button
+    type="button"
+    onClick={handleDeleteTask}
+    disabled={isDeletingTask}
+    aria-busy={isDeletingTask}
+    className="inline-flex min-h-11 items-center justify-center gap-2 rounded-xl bg-rose-600 px-5 text-sm font-semibold text-white transition hover:bg-rose-700 disabled:cursor-not-allowed disabled:opacity-60"
+  >
+    {isDeletingTask ? (
+      <>
+        <span className="h-4 w-4 animate-spin rounded-full border-2 border-white/40 border-t-white" />
+        Deleting task...
+      </>
+    ) : (
+      "Yes, delete task"
+    )}
+  </button>
+</div>
           </section>
         </div>
       )}
