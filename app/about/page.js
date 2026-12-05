@@ -4,7 +4,6 @@ import { useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import { MotionConfig, motion } from "motion/react";
-import FloatingBackground from "../component/FloatingBackground";
 
 import {
   ArrowRight,
@@ -179,7 +178,7 @@ export default function AboutPage() {
         <Navbar />
 
         <main className="relative isolate overflow-hidden">
-    <FloatingBackground />
+
           {/* Soft cyan glow behind the full main content. */}
           <div
             aria-hidden="true"
