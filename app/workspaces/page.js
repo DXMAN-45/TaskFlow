@@ -176,7 +176,6 @@ export default function WorkspacesPage() {
           <header className="mb-8 flex flex-wrap items-center justify-between gap-4">
             <div>
               <div className="mb-3 flex items-center gap-2">
-                <span className="h-1.5 w-1.5 rounded-full bg-blue-600" />
 
         
               </div>
