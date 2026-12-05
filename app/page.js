@@ -194,6 +194,7 @@ function TaskRow({ task }) {
   );
 }
 
+
 function ProductPreview({ reduceMotion }) {
   return (
     <motion.div
@@ -204,194 +205,27 @@ function ProductPreview({ reduceMotion }) {
         delay: reduceMotion ? 0 : 0.18,
         ease,
       }}
-      className="relative mx-auto w-full max-w-[1040px]"
+      className="relative mx-auto w-full max-w-[1200px]"
     >
-      <div className="absolute -inset-x-8 -bottom-8 -top-5 -z-10 rounded-[34px] bg-blue-100/55 blur-2xl" />
+      {/* Soft background glow */}
+      <div className="absolute -inset-x-6 -bottom-7 -top-5 -z-10 rounded-[30px] bg-blue-100/50 blur-2xl" />
 
-      <div
-        role="region"
-        aria-label="Illustrative TaskFlow workspace preview"
-        className="overflow-hidden rounded-[22px] border border-slate-200/90 bg-white shadow-[0_30px_90px_-42px_rgba(15,35,75,0.35)] sm:rounded-[26px]"
-      >
-        {/* Preview header */}
-        <div className="flex h-[58px] items-center justify-between border-b border-slate-200/80 bg-white px-3 sm:h-[66px] sm:px-5">
-          <div className="flex min-w-0 items-center gap-2.5 sm:gap-3">
-            <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-[10px] bg-white p-0.5 ring-1 ring-slate-200 sm:h-9 sm:w-9">
-              <Image
-                src="/icon.png"
-                alt="TaskFlow logo"
-                width={36}
-                height={36}
-                priority
-                className="h-full w-full object-contain"
-              />
-            </div>
-
-            <div className="min-w-0">
-              <p className="truncate text-xs font-bold tracking-tight text-slate-900 sm:text-sm">
-                TaskFlow
-              </p>
-              <p className="hidden text-[10px] text-slate-400 sm:block">
-                Product workspace
-              </p>
-            </div>
-          </div>
-
-          <div className="mx-4 hidden h-9 w-full max-w-[230px] items-center gap-2 rounded-lg border border-slate-200 bg-slate-50 px-3 text-[10px] text-slate-400 md:flex">
-            <Search size={13} />
-            <span>Search your work</span>
-            <span className="ml-auto rounded border border-slate-200 bg-white px-1.5 py-0.5 text-[9px] text-slate-400">
-              /
-            </span>
-          </div>
-
-          <div className="flex shrink-0 items-center gap-2.5 sm:gap-4">
-            <div className="hidden items-center gap-2 rounded-lg border border-slate-200 px-2.5 py-2 text-[10px] font-medium text-slate-600 sm:flex">
-              <span className="h-2 w-2 rounded-full bg-blue-500" />
-              Product team
-              <ChevronDown size={12} className="text-slate-400" />
-            </div>
-
-            <div className="flex -space-x-2">
-              <Avatar initials="R" tone="violet" />
-              <Avatar initials="A" tone="amber" />
-              <Avatar initials="Y" tone="blue" />
-            </div>
-          </div>
-        </div>
-
-        {/* Preview body */}
-        <div className="grid min-h-[320px] grid-cols-1 sm:grid-cols-[164px_minmax(0,1fr)] md:min-h-[380px]">
-          {/* Sidebar */}
-          <aside className="hidden border-r border-slate-200/80 bg-[#fbfcfe] p-4 sm:block">
-            <div className="mb-3 flex items-center justify-between px-2">
-              <span className="text-[9px] font-bold uppercase tracking-[0.15em] text-slate-400">
-                Workspace
-              </span>
-              <ChevronDown size={12} className="text-slate-400" />
-            </div>
-
-            <div className="space-y-1">
-              <div className="flex items-center gap-2 rounded-lg bg-blue-50 px-2.5 py-2.5 text-[10px] font-semibold text-blue-700">
-                <LayoutDashboard size={14} />
-                Overview
-              </div>
-
-              <div className="flex items-center gap-2 rounded-lg px-2.5 py-2.5 text-[10px] font-medium text-slate-500">
-                <FolderKanban size={14} />
-                Projects
-              </div>
-
-              <div className="flex items-center gap-2 rounded-lg px-2.5 py-2.5 text-[10px] font-medium text-slate-500">
-                <ListTodo size={14} />
-                My tasks
-              </div>
-
-              <div className="flex items-center gap-2 rounded-lg px-2.5 py-2.5 text-[10px] font-medium text-slate-500">
-                <Users size={14} />
-                Team
-              </div>
-            </div>
-
-            <div className="mb-3 mt-8 px-2 text-[9px] font-bold uppercase tracking-[0.15em] text-slate-400">
-              Projects
-            </div>
-
-            <div className="space-y-1 text-[10px] text-slate-500">
-              <div className="flex items-center gap-2 rounded-lg bg-white px-2.5 py-2 font-semibold text-slate-700 ring-1 ring-slate-200/80">
-                <span className="h-2 w-2 rounded-[3px] bg-blue-500" />
-                Website refresh
-              </div>
-
-              <div className="flex items-center gap-2 px-2.5 py-2">
-                <span className="h-2 w-2 rounded-[3px] bg-violet-400" />
-                Brand update
-              </div>
-
-              <div className="flex items-center gap-2 px-2.5 py-2">
-                <span className="h-2 w-2 rounded-[3px] bg-amber-400" />
-                Launch planning
-              </div>
-            </div>
-          </aside>
-
-          {/* Main workspace */}
-          <div className="min-w-0 bg-white p-3 sm:p-5 md:p-7">
-            <div className="mb-5 flex flex-wrap items-start justify-between gap-3 sm:mb-6">
-              <div className="min-w-0">
-                <div className="mb-1.5 flex items-center gap-2 text-[9px] font-semibold uppercase tracking-[0.13em] text-slate-400">
-                  <span>Projects</span>
-                  <span className="text-slate-300">/</span>
-                  <span className="text-blue-600">Website refresh</span>
-                </div>
-
-                <h2 className="text-lg font-bold tracking-[-0.035em] text-slate-900 sm:text-[22px]">
-                  Website refresh
-                </h2>
-
-                <p className="mt-1 text-[10px] text-slate-500 sm:text-xs">
-                  Keep the next steps clear and moving.
-                </p>
-              </div>
-
-              <div className="inline-flex shrink-0 items-center gap-1.5 rounded-lg bg-blue-600 px-3 py-2.5 text-[10px] font-semibold text-white shadow-sm shadow-blue-600/20">
-                <Plus size={13} />
-                <span className="hidden sm:inline">New task</span>
-                <span className="sm:hidden">Add</span>
-              </div>
-            </div>
-
-            <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
-              <div className="flex items-center gap-2 text-xs font-bold text-slate-800">
-                <ListTodo size={14} className="text-blue-600" />
-                Tasks
-              </div>
-
-              <div className="flex items-center gap-2 text-[10px] text-slate-500">
-                <span className="rounded-md border border-slate-200 px-2.5 py-1.5">
-                  All tasks
-                  <ChevronDown
-                    size={11}
-                    className="ml-2 inline text-slate-400"
-                  />
-                </span>
-
-                <span className="hidden rounded-md border border-slate-200 px-2.5 py-1.5 sm:inline-flex sm:items-center sm:gap-1.5">
-                  <CalendarDays size={11} />
-                  Due date
-                </span>
-              </div>
-            </div>
-
-            <div className="overflow-hidden rounded-xl border border-slate-200/90">
-              <div className="flex items-center justify-between bg-slate-50/90 px-3 py-2.5 sm:px-4">
-                <span className="text-[9px] font-semibold uppercase tracking-[0.12em] text-slate-400">
-                  Task
-                </span>
-                <span className="text-[9px] font-semibold uppercase tracking-[0.12em] text-slate-400">
-                  Status
-                </span>
-              </div>
-
-              {sampleTasks.map((task) => (
-                <TaskRow key={task.title} task={task} />
-              ))}
-            </div>
-
-            <div className="mt-3 flex flex-wrap items-center justify-between gap-2 text-[9px] text-slate-400">
-              <span>Illustrative workspace · sample content only</span>
-
-              <span className="inline-flex items-center gap-1.5">
-                <Circle size={7} className="fill-slate-300 text-slate-300" />
-                Not live data
-              </span>
-            </div>
-          </div>
-        </div>
+      {/* Real TaskFlow dashboard screenshot */}
+      <div className="overflow-hidden rounded-2xl border border-slate-200/90 bg-white shadow-[0_30px_90px_-42px_rgba(15,35,75,0.35)] sm:rounded-[26px]">
+        <Image
+          src="/taskflow-dashboard.png"
+          alt="TaskFlow dashboard showing workspace overview, projects, team members and tasks"
+          width={1800}
+          height={900}
+          priority
+          sizes="(max-width: 1280px) 100vw, 1200px"
+          className="block h-auto w-full"
+        />
       </div>
     </motion.div>
   );
 }
+
 
 function CapabilityItem({ icon: Icon, title, description }) {
   return (
