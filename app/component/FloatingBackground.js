@@ -203,7 +203,7 @@ export default function FloatingBackground() {
           display: block;
           width: clamp(42px, 5vw, 76px);
           height: auto;
-          opacity: 0.45;
+          opacity: 0.75;
           object-fit: contain;
           pointer-events: none;
           user-select: none;
