@@ -629,7 +629,9 @@ export default function TeamPage() {
         <header className="flex min-h-[76px] items-center justify-between border-b border-slate-200 bg-white px-4 sm:px-7 lg:px-9">
           <div className="min-w-0">
             <p className="text-xs font-medium text-slate-400">
-              Workspace / Team
+               {workspace && (
+                {workspace.name}
+            )} / Team
             </p>
 
             <h1 className="mt-1 truncate text-lg font-bold text-slate-900 sm:text-xl">
@@ -638,11 +640,7 @@ export default function TeamPage() {
           </div>
 
           <div className="flex items-center gap-2 sm:gap-3">
-            {workspace && (
-              <span className="hidden max-w-56 truncate rounded-full bg-slate-100 px-3 py-2 text-xs font-semibold text-slate-600 sm:inline-flex">
-                {workspace.name}
-              </span>
-            )}
+
 
             {canManageInvitations && (
               <button
