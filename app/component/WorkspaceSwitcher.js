@@ -81,6 +81,7 @@ export default function WorkspaceSwitcher() {
       setActiveWorkspaceId(workspaceId);
       setMessage("Workspace switched successfully.");
       setOpen(false);
+      window.location.reload();
     } catch (err) {
       setError(err.message);
     } finally {
