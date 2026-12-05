@@ -1,7 +1,7 @@
 
 import Navbar from "../component/Navbar";
 import HelpCenter from "./HelpCenter";
-import FloatingBackground from "./component/FloatingBackground";
+import FloatingBackground from "../component/FloatingBackground";
 
 export const metadata = {
   title: "Help Center | TaskFlow",
