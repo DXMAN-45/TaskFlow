@@ -1,7 +1,7 @@
 
 import "./globals.css";
 import SessionWrapper from "./component/SessionWrapper";
-
+import MarketingBackground from "./component/MarketingBackground";
 export const metadata = {
   metadataBase: new URL("https://task-flow-dun-six.vercel.app/"),
 
@@ -83,7 +83,8 @@ export default function RootLayout({ children }) {
       className="h-full antialiased bg-gray-100 text-slate-900"
     >
       <body className="min-h-full flex flex-col">
-        <SessionWrapper>{children}</SessionWrapper>
+         
+        <SessionWrapper> <MarketingBackground />{children}</SessionWrapper>
       </body>
     </html>
   );
