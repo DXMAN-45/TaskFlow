@@ -6,7 +6,7 @@ import Sidebar from "../component/Sidebar";
 import Sidebarmob from "../component/Sidebarmob";
 import clientPromise from "@/lib/mongodb";
 import { ObjectId } from "mongodb";
-import WorkspaceSettings from "../component/settings/WorkspaceSettings";
+import ProfileSettings from "../component/settings/ProfileSettings";
 
 export default async function SettingsPage() {
   const session = await getServerSession(authOptions);
@@ -18,16 +18,21 @@ export default async function SettingsPage() {
   const client = await clientPromise;
   const db = client.db("taskflow");
 
-  const user = await db.collection("users").findOne(
-    { _id: new ObjectId(session.user.id) },
-    {
-      projection: {
-        googleId: 1,
-        githubId: 1,
-        githubUsername: 1,
-      },
-    }
-  );
+const user = await db.collection("users").findOne(
+  { _id: new ObjectId(session.user.id) },
+  {
+    projection: {
+      name: 1,
+      username: 1,
+      email: 1,
+      image: 1,
+      avatarUrl: 1,
+      googleId: 1,
+      githubId: 1,
+      githubUsername: 1,
+    },
+  }
+);
 
   if (!user) {
     redirect("/login");
@@ -63,71 +68,21 @@ export default async function SettingsPage() {
           </header>
 
           {/* Profile section */}
-          <section className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
+         {/* Editable Profile */}
+<ProfileSettings
+  initialName={
+    user.name ||
+    session.user.name ||
+    user.username ||
+    ""
+  }
+  initialUsername={user.username || ""}
+  email={user.email || session.user.email || ""}
+  avatarUrl={user.avatarUrl || null}
+  providerImage={user.image || null}
+  userId={session.user.id}
+/>
 
-            <div className="flex flex-col gap-2 border-b border-slate-100 px-5 py-5 sm:px-7 sm:py-6">
-              <div className="flex items-center gap-3">
-                <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-blue-50 text-blue-600">
-                  <svg
-                    viewBox="0 0 24 24"
-                    fill="none"
-                    stroke="currentColor"
-                    strokeWidth="1.8"
-                    className="h-5 w-5"
-                  >
-                    <circle cx="12" cy="8" r="4" />
-                    <path d="M5 21a7 7 0 0 1 14 0" />
-                  </svg>
-                </div>
-
-                <div>
-                  <h2 className="font-semibold text-slate-900">
-                    Profile Information
-                  </h2>
-                  <p className="text-xs text-slate-500 sm:text-sm">
-                    Your TaskFlow account details
-                  </p>
-                </div>
-              </div>
-            </div>
-
-            <div className="grid grid-cols-1 divide-y divide-slate-100 px-5 sm:grid-cols-2 sm:divide-y-0 sm:px-7">
-
-              <div className="py-5 sm:border-b sm:border-slate-100 sm:pr-6">
-                <p className="mb-2 text-xs font-medium uppercase tracking-wider text-slate-400">
-                  Full Name
-                </p>
-                <p className="break-words text-sm font-semibold text-slate-800">
-                  {session.user.name || "Not set"}
-                </p>
-              </div>
-
-              <div className="py-5 sm:border-b sm:border-slate-100 sm:pl-6">
-                <p className="mb-2 text-xs font-medium uppercase tracking-wider text-slate-400">
-                  Email Address
-                </p>
-                <p className="break-all text-sm font-semibold text-slate-800">
-                  {session.user.email || "Not set"}
-                </p>
-              </div>
-
-              <div className="py-5 sm:col-span-2">
-                <p className="mb-2 text-xs font-medium uppercase tracking-wider text-slate-400">
-                  TaskFlow User ID
-                </p>
-                <div className="rounded-lg border border-slate-100 bg-slate-50 px-3 py-3">
-                  <p className="break-all font-mono text-xs text-slate-600">
-                    {session.user.id}
-                  </p>
-                </div>
-              </div>
-
-            </div>
-          </section>
-{/* Workspace Management
-<div className="mt-6">
-  <WorkspaceSettings />
-</div> */}
           {/* Connected Accounts */}
           <section className="mt-6 overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
 
