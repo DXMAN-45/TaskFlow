@@ -290,7 +290,7 @@ export default function Home() {
   const reduceMotion = useReducedMotion();
 
   return (
-    <main className="min-h-screen overflow-hidden bg-[#fbfcfe] text-slate-900 selection:bg-blue-100 selection:text-blue-950">
+    <main className="min-h-screen overflow-hidden text-slate-900 selection:bg-blue-100 selection:text-blue-950">
       <div className="relative z-50">
         <Navbar />
       </div>
