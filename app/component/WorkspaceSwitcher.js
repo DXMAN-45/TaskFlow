@@ -130,27 +130,24 @@ export default function WorkspaceSwitcher() {
 
   return (
     <div className="relative w-full max-w-sm">
-      <button
-        type="button"
-        onClick={() => setOpen(!open)}
-        disabled={loading}
-        className="flex w-full items-center justify-between rounded-xl border border-slate-200 bg-white px-4 py-3 text-left shadow-sm hover:bg-slate-50"
-      >
-        <div className="min-w-0">
-          <p className="text-xs text-slate-400">Current workspace</p>
-          <p className="truncate text-sm font-semibold text-slate-900">
-            {loading
-              ? "Loading workspaces..."
-              : activeWorkspace?.name || "No workspace selected"}
-          </p>
-        </div>
+   <button
+  type="button"
+  onClick={() => setOpen(!open)}
+  disabled={loading}
+  className="flex h-10 w-full items-center justify-between gap-2 rounded-lg border border-slate-200 bg-white px-3 text-left shadow-sm transition hover:border-indigo-200 hover:bg-slate-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 disabled:opacity-60"
+>
+  <span className="min-w-0 flex-1 truncate text-sm font-semibold text-slate-800">
+    {loading
+      ? "Loading workspaces..."
+      : activeWorkspace?.name || "Select workspace"}
+  </span>
 
-        {loading ? (
-          <Loader2 className="animate-spin text-slate-400" size={18} />
-        ) : (
-          <ChevronDown size={18} className="text-slate-500" />
-        )}
-      </button>
+  {loading ? (
+    <Loader2 className="shrink-0 animate-spin text-slate-400" size={16} />
+  ) : (
+    <ChevronDown className="shrink-0 text-slate-500" size={15} />
+  )}
+</button>
 
       {open && (
         <div className="absolute left-0 top-full z-50 mt-2 w-full rounded-xl border border-slate-200 bg-white p-3 shadow-xl">
