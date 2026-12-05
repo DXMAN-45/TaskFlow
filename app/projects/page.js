@@ -1542,6 +1542,7 @@ const confirmDeleteTask = async () => {
                         onArchive={toggleArchive}
                         onDelete={setDeleteTarget}
                         currentUserId={currentUser.id}
+archiveActionLoading={archiveActionProjectId === project.id}
                       />
                     ))}
                   </div>
