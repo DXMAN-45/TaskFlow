@@ -807,7 +807,7 @@ export default function DashboardClient({ user = {} }) {
               </span>
             </div>
 
-            <div className="mt-2 w-[min(190px,48vw)] sm:w-64">
+           <div className="mt-2 w-[min(180px,48vw)] sm:w-52">
               <WorkspaceSwitcher />
             </div>
           </div>
