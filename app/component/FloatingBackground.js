@@ -44,83 +44,118 @@ export default function FloatingBackground() {
       </div>
 
       <style jsx global>{`
-        /* Background layer */
+        /* BACKGROUND */
         .taskflow-floating-background {
           position: fixed;
           inset: 0;
           width: 100%;
           height: 100vh;
           overflow: hidden;
-          z-index: 999;
+          z-index: 0;
           pointer-events: none;
         }
 
-        /* Common cube styling */
+        /* COMMON CUBE STYLE */
         .taskflow-cube {
           position: absolute;
+          display: block;
           width: clamp(38px, 5vw, 76px);
           height: auto;
-          opacity: 0.11;
+          opacity: 0.13;
           object-fit: contain;
           user-select: none;
           pointer-events: none;
           will-change: transform;
-          animation: taskflow-float 9s ease-in-out infinite alternate;
+          animation: taskflow-float 7s ease-in-out infinite alternate;
         }
 
-      .cube-one {
-  /* Keep your existing positions and movement values */
-  animation-duration: 8s;
-}
+        /* CUBE ONE */
+        .cube-one {
+          top: 12%;
+          left: 5%;
 
-.cube-two {
-  /* Keep your existing positions and movement values */
-  animation-duration: 10s;
-  animation-delay: -2s;
-}
+          --move-x: 26px;
+          --move-y: -32px;
+          --end-x: -18px;
+          --end-y: 20px;
 
-.cube-three {
-  /* Keep your existing positions and movement values */
-  animation-duration: 9s;
-  animation-delay: -3s;
-}
+          animation-duration: 6s;
+        }
 
-.cube-four {
-  /* Keep your existing positions and movement values */
-  animation-duration: 11s;
-  animation-delay: -1s;
-}
-        /* Floating and rotation animation */
-       @keyframes taskflow-float {
-  0% {
-    transform: translate3d(0, 0, 0) rotate(0deg);
-  }
+        /* CUBE TWO */
+        .cube-two {
+          top: 23%;
+          right: 8%;
 
-  50% {
-    transform: translate3d(
-      var(--move-x),
-      var(--move-y),
-      0
-    ) rotate(90deg);
-  }
+          --move-x: -30px;
+          --move-y: 24px;
+          --end-x: 18px;
+          --end-y: -22px;
 
-  100% {
-    transform: translate3d(
-      var(--end-x),
-      var(--end-y),
-      0
-    ) rotate(180deg);
-  }
-}
-        /* Mobile styling */
-        @media (max-width: 640px) {
-          .taskflow-cube {
-            width: 38px;
-            opacity: 0.08;
+          animation-duration: 7s;
+          animation-delay: -2s;
+        }
+
+        /* CUBE THREE */
+        .cube-three {
+          bottom: 14%;
+          left: 12%;
+
+          --move-x: 22px;
+          --move-y: 20px;
+          --end-x: -18px;
+          --end-y: -26px;
+
+          animation-duration: 8s;
+          animation-delay: -3s;
+        }
+
+        /* CUBE FOUR */
+        .cube-four {
+          bottom: 17%;
+          right: 12%;
+
+          --move-x: -22px;
+          --move-y: -25px;
+          --end-x: 20px;
+          --end-y: 18px;
+
+          animation-duration: 9s;
+          animation-delay: -1s;
+        }
+
+        /* FLOATING + ROTATION */
+        @keyframes taskflow-float {
+          0% {
+            transform: translate3d(0, 0, 0) rotate(0deg);
+          }
+
+          50% {
+            transform: translate3d(
+              var(--move-x),
+              var(--move-y),
+              0
+            ) rotate(90deg);
+          }
+
+          100% {
+            transform: translate3d(
+              var(--end-x),
+              var(--end-y),
+              0
+            ) rotate(180deg);
           }
         }
 
-        /* Accessibility */
+        /* MOBILE */
+        @media (max-width: 640px) {
+          .taskflow-cube {
+            width: 38px;
+            opacity: 0.09;
+          }
+        }
+
+        /* ACCESSIBILITY */
         @media (prefers-reduced-motion: reduce) {
           .taskflow-cube {
             animation: none;
