@@ -1,5 +1,5 @@
 "use client";
-import FloatingBackground from "./component/FloatingBackground";
+import MarketingBackground from "./component/MarketingBackground";
 
 import Image from "next/image";
 import Link from "next/link";
@@ -292,7 +292,7 @@ export default function Home() {
 
   return (
     <main className="min-h-screen overflow-hidden text-slate-900 selection:bg-blue-100 selection:text-blue-950">
-    <FloatingBackground />
+  
       <div className="relative z-50">
         <Navbar />
       </div>
