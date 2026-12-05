@@ -345,6 +345,7 @@ function ProjectCard({
   onArchive,
   onDelete,
   currentUserId,
+  archiveActionLoading = false,
 }) {
   const colors =
     projectColors[project.color] || projectColors.indigo;
@@ -392,16 +393,27 @@ function ProjectCard({
                   Edit project
                 </button>
 
-                <button
-                  type="button"
-                  onClick={() => onArchive(project)}
-                  className="flex w-full items-center gap-2 rounded-lg px-3 py-2.5 text-left text-xs font-medium text-slate-600 hover:bg-slate-50"
-                >
-                  <FolderKanban size={14} />
-                  {project.archived
-                    ? "Restore project"
-                    : "Archive project"}
-                </button>
+             <button
+  type="button"
+  disabled={archiveActionLoading}
+  aria-busy={archiveActionLoading}
+  onClick={() => onArchive(project)}
+  className="flex w-full items-center gap-2 rounded-lg px-3 py-2.5 text-left text-xs font-medium text-slate-600 hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-60"
+>
+  {archiveActionLoading ? (
+    <span className="h-3.5 w-3.5 animate-spin rounded-full border-2 border-slate-400 border-t-transparent" />
+  ) : (
+    <FolderKanban size={14} />
+  )}
+
+  {archiveActionLoading
+    ? project.archived
+      ? "Restoring..."
+      : "Archiving..."
+    : project.archived
+      ? "Restore project"
+      : "Archive project"}
+</button>
 
                 {isOwner && (
                   <>
@@ -511,6 +523,7 @@ export default function ProjectsPage() {
   const [currentUser, setCurrentUser] = useState({ id: "", name: "" });
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
+  const [archiveActionProjectId, setArchiveActionProjectId] = useState(null);
   const [loadError, setLoadError] = useState("");
   const [activeFilter, setActiveFilter] = useState("All projects");
   const [search, setSearch] = useState("");
@@ -858,30 +871,41 @@ export default function ProjectsPage() {
   };
 
   // ARCHIVE / RESTORE PROJECT
-  const toggleArchive = async (project) => {
-    if (!canManageProject(project, currentUser.id)) {
-      notify("Only project owners and admins can archive this project.");
-      return;
+const toggleArchive = async (project) => {
+  if (!canManageProject(project, currentUser.id)) {
+    notify("Only project owners and admins can archive this project.");
+    return;
+  }
+
+  const nextArchived = !project.archived;
+
+  setArchiveActionProjectId(project.id);
+  setSaving(true);
+
+  try {
+    const response = await fetch(`/api/projects/${project.id}`, {
+      method: "PATCH",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ archived: nextArchived }),
+    });
+
+    const data = await response.json();
+
+    if (!response.ok) {
+      throw new Error(data.error || "Could not update project.");
     }
-    const nextArchived = !project.archived;
-    setSaving(true);
-    try {
-      const response = await fetch(`/api/projects/${project.id}`, {
-        method: "PATCH",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ archived: nextArchived }),
-      });
-      const data = await response.json();
-      if (!response.ok) throw new Error(data.error || "Could not update project.");
-      await refreshData();
-      setOpenMenu(null);
-      notify(nextArchived ? "Project archived." : "Project restored.");
-    } catch (error) {
-      notify(error.message || "Could not update project.");
-    } finally {
-      setSaving(false);
-    }
-  };
+
+    await refreshData();
+    setOpenMenu(null);
+
+    notify(nextArchived ? "Project archived." : "Project restored.");
+  } catch (error) {
+    notify(error.message || "Could not update project.");
+  } finally {
+    setSaving(false);
+    setArchiveActionProjectId(null);
+  }
+};
 
   // DELETE PROJECT — OWNER ONLY
   const confirmDelete = async () => {
@@ -1098,17 +1122,37 @@ export default function ProjectsPage() {
       setDeleteTaskTarget(null);
       return;
     }
-    try {
-      const response = await fetch(`/api/tasks/${deleteTaskTarget.id}`, { method: "DELETE" });
-      const data = await response.json();
-      if (!response.ok) throw new Error(data.error || "Could not delete task.");
-      setDeleteTaskTarget(null);
-      await refreshData();
-      notify("Task deleted successfully.");
-    } catch (error) {
-      notify(error.message || "Could not delete task.");
+const confirmDeleteTask = async () => {
+  if (!selectedProject || !deleteTaskTarget || saving) return;
+
+  if (!canManageProject(selectedProject, currentUser.id)) {
+    notify("Only project owners and admins can delete tasks.");
+    setDeleteTaskTarget(null);
+    return;
+  }
+
+  setSaving(true);
+
+  try {
+    const response = await fetch(`/api/tasks/${deleteTaskTarget.id}`, {
+      method: "DELETE",
+    });
+
+    const data = await response.json();
+
+    if (!response.ok) {
+      throw new Error(data.error || "Could not delete task.");
     }
-  };
+
+    setDeleteTaskTarget(null);
+    await refreshData();
+    notify("Task deleted successfully.");
+  } catch (error) {
+    notify(error.message || "Could not delete task.");
+  } finally {
+    setSaving(false);
+  }
+};
 
   const snapshot = [
     {
@@ -2575,22 +2619,36 @@ export default function ProjectsPage() {
               ? This action cannot be undone.
             </p>
 
-            <div className="mt-6 flex flex-col-reverse gap-3 sm:flex-row sm:justify-end">
-              <button
-                type="button"
-                onClick={() => setDeleteTaskTarget(null)}
-                className="h-10 rounded-xl border border-slate-200 px-4 text-sm font-semibold text-slate-600 hover:bg-slate-50"
-              >
-                Cancel
-              </button>
+           <div className="mt-6 flex flex-col-reverse gap-3 sm:flex-row sm:justify-end">
+  <button
+    type="button"
+    onClick={() => setDeleteTaskTarget(null)}
+    disabled={saving}
+    className="h-10 rounded-xl border border-slate-200 px-4 text-sm font-semibold text-slate-600 hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-50"
+  >
+    Cancel
+  </button>
 
-              <button
-                type="button"
-                onClick={confirmDeleteTask}
-                className="h-10 rounded-xl bg-red-600 px-4 text-sm font-semibold text-white hover:bg-red-700"
-              >
-                Delete task
-              </button>
+  <button
+    type="button"
+    onClick={confirmDeleteTask}
+    disabled={saving}
+    aria-busy={saving}
+    className="inline-flex h-10 items-center justify-center gap-2 rounded-xl bg-red-600 px-4 text-sm font-semibold text-white transition hover:bg-red-700 disabled:cursor-not-allowed disabled:opacity-60"
+  >
+    {saving ? (
+      <>
+        <span className="h-4 w-4 animate-spin rounded-full border-2 border-white/40 border-t-white" />
+        Deleting task...
+      </>
+    ) : (
+      <>
+        <Trash2 size={14} />
+        Delete task
+      </>
+    )}
+  </button>
+</div>
             </div>
           </div>
         </div>
@@ -2624,13 +2682,25 @@ export default function ProjectsPage() {
                 Cancel
               </button>
 
-              <button
-                type="button"
-                onClick={confirmDelete}
-                className="h-10 rounded-xl bg-red-600 px-4 text-sm font-semibold text-white hover:bg-red-700"
-              >
-                Delete project
-              </button>
+           <button
+  type="button"
+  onClick={confirmDelete}
+  disabled={saving}
+  aria-busy={saving}
+  className="inline-flex h-10 items-center justify-center gap-2 rounded-xl bg-red-600 px-4 text-sm font-semibold text-white transition hover:bg-red-700 disabled:cursor-not-allowed disabled:opacity-60"
+>
+  {saving ? (
+    <>
+      <span className="h-4 w-4 animate-spin rounded-full border-2 border-white/40 border-t-white" />
+      Deleting project...
+    </>
+  ) : (
+    <>
+      <Trash2 size={14} />
+      Delete project
+    </>
+  )}
+</button>
             </div>
           </div>
         </div>
