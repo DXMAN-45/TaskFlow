@@ -1009,10 +1009,7 @@ export default function DashboardClient({ user = {} }) {
             {/* Page heading */}
             <div className="mb-7 flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
               <div>
-                <div className="flex items-center gap-2 text-[11px] font-semibold uppercase tracking-[0.16em] text-indigo-500">
-                  <LayoutDashboard size={14} />
-                  Your workspace at a glance
-                </div>
+             
 
                 <h1 className="mt-2 text-2xl font-bold tracking-tight text-slate-950 sm:text-3xl">
                   Welcome back, {userName.split(" ")[0]}.
