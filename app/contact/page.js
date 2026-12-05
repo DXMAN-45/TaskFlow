@@ -4,7 +4,6 @@ import Image from "next/image";
 import Link from "next/link";
 import { MotionConfig, motion } from "motion/react";
 import Navbar from "../component/Navbar";
-import FloatingBackground from "../component/FloatingBackground";
 
 
 const contactLinks = [
@@ -49,7 +48,7 @@ export default function ContactPage() {
         <Navbar />
 
         <main className="relative isolate overflow-hidden">
-    <FloatingBackground />
+
           {/* Background glow */}
           <div
             aria-hidden="true"
