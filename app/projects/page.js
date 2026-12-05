@@ -895,10 +895,15 @@ const toggleArchive = async (project) => {
       throw new Error(data.error || "Could not update project.");
     }
 
-    await refreshData();
-    setOpenMenu(null);
+   await refreshData();
 
-    notify(nextArchived ? "Project archived." : "Project restored.");
+if (!nextArchived) {
+  setActiveFilter("All projects");
+}
+
+setOpenMenu(null);
+
+notify(nextArchived ? "Project archived." : "Project restored.");
   } catch (error) {
     notify(error.message || "Could not update project.");
   } finally {
