@@ -11,7 +11,7 @@ export default function FloatingBackground() {
         className="taskflow-floating-background"
       >
         <Image
-          src="/images/cube1.svg"
+          src="/cube1.svg"
           alt=""
           width={80}
           height={80}
@@ -19,7 +19,7 @@ export default function FloatingBackground() {
         />
 
         <Image
-          src="/images/cube2.svg"
+          src="/cube2.svg"
           alt=""
           width={80}
           height={80}
@@ -27,7 +27,7 @@ export default function FloatingBackground() {
         />
 
         <Image
-          src="/images/cube3.svg"
+          src="/cube3.svg"
           alt=""
           width={80}
           height={80}
@@ -35,7 +35,7 @@ export default function FloatingBackground() {
         />
 
         <Image
-          src="/images/cube4.svg"
+          src="/cube4.svg"
           alt=""
           width={80}
           height={80}
