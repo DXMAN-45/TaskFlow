@@ -41,7 +41,6 @@ export default function FloatingBackground() {
           height={80}
           className="taskflow-cube cube-four"
         />
-            simple as heel 
       </div>
 
       <style jsx global>{`
