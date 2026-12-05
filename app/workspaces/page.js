@@ -175,10 +175,7 @@ export default function WorkspacesPage() {
           {/* Header */}
           <header className="mb-8 flex flex-wrap items-center justify-between gap-4">
             <div>
-              <div className="mb-3 flex items-center gap-2">
-
-        
-              </div>
+      
 
               <h1 className="text-2xl font-bold tracking-tight text-slate-900 sm:text-3xl">
                 Workspaces
