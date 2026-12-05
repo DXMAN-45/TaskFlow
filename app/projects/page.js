@@ -2690,7 +2690,8 @@ const confirmDeleteTask = async () => {
       Delete project
     </>
   )}
-</button>
+  </button>
+            </div>
           </div>
         </div>
       )}
