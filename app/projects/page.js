@@ -1152,7 +1152,7 @@ export default function ProjectsPage() {
         <header className="flex min-h-[76px] items-center justify-between border-b border-slate-200 bg-white px-4 sm:px-7 lg:px-9">
           <div>
             <p className="text-xs font-medium text-slate-400">
-              Workspace / Projects
+              {activeWorkspaceName || "Workspace"} / Projects 
             </p>
             <h1 className="mt-1 text-lg font-bold text-slate-900 sm:text-xl">
               Projects
