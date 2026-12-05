@@ -1114,14 +1114,7 @@ const toggleArchive = async (project) => {
     setDeleteTaskTarget(task);
   };
 
-  // CONFIRM TASK DELETE — OWNER / ADMIN ONLY
-  const confirmDeleteTask = async () => {
-    if (!selectedProject || !deleteTaskTarget) return;
-    if (!canManageProject(selectedProject, currentUser.id)) {
-      notify("Only project owners and admins can delete tasks.");
-      setDeleteTaskTarget(null);
-      return;
-    }
+// CONFIRM TASK DELETE — OWNER / ADMIN ONLY
 const confirmDeleteTask = async () => {
   if (!selectedProject || !deleteTaskTarget || saving) return;
 
@@ -1153,7 +1146,6 @@ const confirmDeleteTask = async () => {
     setSaving(false);
   }
 };
-
   const snapshot = [
     {
       label: "Not started",
@@ -2699,7 +2691,6 @@ const confirmDeleteTask = async () => {
     </>
   )}
 </button>
-            </div>
           </div>
         </div>
       )}
