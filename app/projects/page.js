@@ -2599,61 +2599,59 @@ const confirmDeleteTask = async () => {
         </div>
       )}
 
-      {/* DELETE TASK CONFIRMATION */}
-      {deleteTaskTarget && (
-        <div className="fixed inset-0 z-[150] flex items-center justify-center bg-slate-950/60 p-4 backdrop-blur-sm">
-          <div className="w-full max-w-sm rounded-2xl bg-white p-6 shadow-2xl">
-            <div className="mb-4 flex h-11 w-11 items-center justify-center rounded-xl bg-red-50 text-red-600">
-              <Trash2 size={20} />
-            </div>
+{/* DELETE TASK CONFIRMATION */}
+{deleteTaskTarget && (
+  <div className="fixed inset-0 z-[150] flex items-center justify-center bg-slate-950/60 p-4 backdrop-blur-sm">
+    <div className="w-full max-w-sm rounded-2xl bg-white p-6 shadow-2xl">
+      <div className="mb-4 flex h-11 w-11 items-center justify-center rounded-xl bg-red-50 text-red-600">
+        <Trash2 size={20} />
+      </div>
 
-            <h3 className="text-lg font-bold text-slate-900">
-              Delete this task?
-            </h3>
+      <h3 className="text-lg font-bold text-slate-900">
+        Delete this task?
+      </h3>
 
-            <p className="mt-2 text-sm leading-6 text-slate-500">
-              Are you sure you want to delete{" "}
-              <span className="font-semibold text-slate-700">
-                {deleteTaskTarget.title}
-              </span>
-              ? This action cannot be undone.
-            </p>
+      <p className="mt-2 text-sm leading-6 text-slate-500">
+        Are you sure you want to delete{" "}
+        <span className="font-semibold text-slate-700">
+          {deleteTaskTarget.title}
+        </span>
+        ? This action cannot be undone.
+      </p>
 
-           <div className="mt-6 flex flex-col-reverse gap-3 sm:flex-row sm:justify-end">
-  <button
-    type="button"
-    onClick={() => setDeleteTaskTarget(null)}
-    disabled={saving}
-    className="h-10 rounded-xl border border-slate-200 px-4 text-sm font-semibold text-slate-600 hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-50"
-  >
-    Cancel
-  </button>
+      <div className="mt-6 flex flex-col-reverse gap-3 sm:flex-row sm:justify-end">
+        <button
+          type="button"
+          onClick={() => setDeleteTaskTarget(null)}
+          disabled={saving}
+          className="h-10 rounded-xl border border-slate-200 px-4 text-sm font-semibold text-slate-600 hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-50"
+        >
+          Cancel
+        </button>
 
-  <button
-    type="button"
-    onClick={confirmDeleteTask}
-    disabled={saving}
-    aria-busy={saving}
-    className="inline-flex h-10 items-center justify-center gap-2 rounded-xl bg-red-600 px-4 text-sm font-semibold text-white transition hover:bg-red-700 disabled:cursor-not-allowed disabled:opacity-60"
-  >
-    {saving ? (
-      <>
-        <span className="h-4 w-4 animate-spin rounded-full border-2 border-white/40 border-t-white" />
-        Deleting task...
-      </>
-    ) : (
-      <>
-        <Trash2 size={14} />
-        Delete task
-      </>
-    )}
-  </button>
-</div>
-            </div>
-          </div>
-        </div>
-      )}
-
+        <button
+          type="button"
+          onClick={confirmDeleteTask}
+          disabled={saving}
+          aria-busy={saving}
+          className="inline-flex h-10 items-center justify-center gap-2 rounded-xl bg-red-600 px-4 text-sm font-semibold text-white transition hover:bg-red-700 disabled:cursor-not-allowed disabled:opacity-60"
+        >
+          {saving ? (
+            <>
+              <span className="h-4 w-4 animate-spin rounded-full border-2 border-white/40 border-t-white" />
+              Deleting task...
+            </>
+          ) : (
+            <>
+              <Trash2 size={14} />
+              Delete task
+            </>
+          )}
+        </button>
+      </div>
+    </div>
+  </div>
+)}
       {/* DELETE PROJECT CONFIRMATION */}
       {deleteTarget && (
         <div className="fixed inset-0 z-[140] flex items-center justify-center bg-slate-950/50 p-4 backdrop-blur-sm">
