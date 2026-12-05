@@ -178,9 +178,7 @@ export default function WorkspacesPage() {
               <div className="mb-3 flex items-center gap-2">
                 <span className="h-1.5 w-1.5 rounded-full bg-blue-600" />
 
-                <p className="text-xs font-semibold uppercase tracking-[0.18em] text-blue-600">
-                  Team Management
-                </p>
+        
               </div>
 
               <h1 className="text-2xl font-bold tracking-tight text-slate-900 sm:text-3xl">
