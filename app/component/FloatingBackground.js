@@ -1,12 +1,148 @@
 
 "use client";
 
+import { useEffect, useRef } from "react";
 import Image from "next/image";
 
 export default function FloatingBackground() {
+  const containerRef = useRef(null);
+
+  useEffect(() => {
+    const container = containerRef.current;
+    if (!container) return;
+
+    const images = Array.from(
+      container.querySelectorAll(".taskflow-cube")
+    );
+
+    if (!images.length) return;
+
+    let screenWidth = window.innerWidth;
+    let screenHeight = window.innerHeight;
+    let animationId;
+    let previousTime = 0;
+
+    const items = images.map((image) => {
+      const width = image.offsetWidth || 65;
+      const height = image.offsetHeight || 65;
+
+      const obj = {
+        el: image,
+
+        x: Math.random() * Math.max(0, screenWidth - width),
+        y: Math.random() * Math.max(0, screenHeight - height),
+
+        width,
+        height,
+
+        // Random movement speed and direction
+        dx:
+          (Math.random() * 25 + 20) *
+          (Math.random() < 0.5 ? 1 : -1),
+
+        dy:
+          (Math.random() * 25 + 20) *
+          (Math.random() < 0.5 ? 1 : -1),
+
+        // Continuous rotation
+        angle: Math.random() * 360,
+        rotationSpeed: Math.random() * 25 + 20,
+      };
+
+      image.style.transform =
+        `translate3d(${obj.x}px, ${obj.y}px, 0) rotate(${obj.angle}deg)`;
+
+      return obj;
+    });
+
+    const handleResize = () => {
+      screenWidth = window.innerWidth;
+      screenHeight = window.innerHeight;
+
+      items.forEach((item) => {
+        item.x = Math.min(
+          item.x,
+          Math.max(0, screenWidth - item.width)
+        );
+
+        item.y = Math.min(
+          item.y,
+          Math.max(0, screenHeight - item.height)
+        );
+      });
+    };
+
+    function animate(timestamp) {
+      if (!previousTime) previousTime = timestamp;
+
+      // Time-based movement keeps animation consistent
+      const deltaTime = Math.min(
+        (timestamp - previousTime) / 1000,
+        0.05
+      );
+
+      previousTime = timestamp;
+
+      items.forEach((item) => {
+        // Move continuously
+        item.x += item.dx * deltaTime;
+        item.y += item.dy * deltaTime;
+
+        // Bounce horizontally
+        if (item.x + item.width >= screenWidth) {
+          item.x = screenWidth - item.width;
+          item.dx = -Math.abs(item.dx);
+        }
+
+        if (item.x <= 0) {
+          item.x = 0;
+          item.dx = Math.abs(item.dx);
+        }
+
+        // Bounce vertically
+        if (item.y + item.height >= screenHeight) {
+          item.y = screenHeight - item.height;
+          item.dy = -Math.abs(item.dy);
+        }
+
+        if (item.y <= 0) {
+          item.y = 0;
+          item.dy = Math.abs(item.dy);
+        }
+
+        // Constant rotation
+        item.angle += item.rotationSpeed * deltaTime;
+        item.angle %= 360;
+
+        // Update image position and rotation
+        item.el.style.transform =
+          `translate3d(${item.x}px, ${item.y}px, 0) rotate(${item.angle}deg)`;
+      });
+
+      animationId = requestAnimationFrame(animate);
+    }
+
+    const reducedMotion = window.matchMedia(
+      "(prefers-reduced-motion: reduce)"
+    );
+
+    window.addEventListener("resize", handleResize);
+
+    // Respect reduced-motion preferences
+    if (!reducedMotion.matches) {
+      animationId = requestAnimationFrame(animate);
+    }
+
+    return () => {
+      cancelAnimationFrame(animationId);
+      window.removeEventListener("resize", handleResize);
+    };
+  }, []);
+
   return (
     <>
       <div
+        ref={containerRef}
         aria-hidden="true"
         className="taskflow-floating-background"
       >
@@ -15,7 +151,8 @@ export default function FloatingBackground() {
           alt=""
           width={80}
           height={80}
-          className="taskflow-cube cube-one"
+          draggable={false}
+          className="taskflow-cube"
         />
 
         <Image
@@ -23,7 +160,8 @@ export default function FloatingBackground() {
           alt=""
           width={80}
           height={80}
-          className="taskflow-cube cube-two"
+          draggable={false}
+          className="taskflow-cube"
         />
 
         <Image
@@ -31,7 +169,8 @@ export default function FloatingBackground() {
           alt=""
           width={80}
           height={80}
-          className="taskflow-cube cube-three"
+          draggable={false}
+          className="taskflow-cube"
         />
 
         <Image
@@ -39,12 +178,13 @@ export default function FloatingBackground() {
           alt=""
           width={80}
           height={80}
-          className="taskflow-cube cube-four"
+          draggable={false}
+          className="taskflow-cube"
         />
       </div>
 
       <style jsx global>{`
-        /* BACKGROUND */
+        /* FLOATING BACKGROUND */
         .taskflow-floating-background {
           position: fixed;
           inset: 0;
@@ -55,96 +195,19 @@ export default function FloatingBackground() {
           pointer-events: none;
         }
 
-        /* COMMON CUBE STYLE */
+        /* CUBE IMAGES */
         .taskflow-cube {
           position: absolute;
+          top: 0;
+          left: 0;
           display: block;
-          width: clamp(38px, 5vw, 76px);
+          width: clamp(42px, 5vw, 76px);
           height: auto;
-          opacity: 0.13;
+          opacity: 0.14;
           object-fit: contain;
-          user-select: none;
           pointer-events: none;
+          user-select: none;
           will-change: transform;
-          animation: taskflow-float 7s ease-in-out infinite alternate;
-        }
-
-        /* CUBE ONE */
-        .cube-one {
-          top: 12%;
-          left: 5%;
-
-          --move-x: 26px;
-          --move-y: -32px;
-          --end-x: -18px;
-          --end-y: 20px;
-
-          animation-duration: 6s;
-        }
-
-        /* CUBE TWO */
-        .cube-two {
-          top: 23%;
-          right: 8%;
-
-          --move-x: -30px;
-          --move-y: 24px;
-          --end-x: 18px;
-          --end-y: -22px;
-
-          animation-duration: 7s;
-          animation-delay: -2s;
-        }
-
-        /* CUBE THREE */
-        .cube-three {
-          bottom: 14%;
-          left: 12%;
-
-          --move-x: 22px;
-          --move-y: 20px;
-          --end-x: -18px;
-          --end-y: -26px;
-
-          animation-duration: 8s;
-          animation-delay: -3s;
-        }
-
-        /* CUBE FOUR */
-        .cube-four {
-          bottom: 17%;
-          right: 12%;
-
-          --move-x: -22px;
-          --move-y: -25px;
-          --end-x: 20px;
-          --end-y: 18px;
-
-          animation-duration: 9s;
-          animation-delay: -1s;
-        }
-
-        /* FLOATING + ROTATION */
-        @keyframes taskflow-float {
-          0% {
-            transform: translate3d(0, 0, 0) rotate(0deg);
-          }
-
-          50% {
-            transform: translate3d(
-              var(--move-x),
-              var(--move-y),
-              0
-            ) rotate(90deg);
-          }
-
-          100% {
-            transform: translate3d(
-              var(--end-x),
-              var(--end-y),
-              0
-            ) rotate(180deg);
-          }
         }
 
         /* MOBILE */
@@ -158,7 +221,7 @@ export default function FloatingBackground() {
         /* ACCESSIBILITY */
         @media (prefers-reduced-motion: reduce) {
           .taskflow-cube {
-            animation: none;
+            will-change: auto;
           }
         }
       `}</style>
