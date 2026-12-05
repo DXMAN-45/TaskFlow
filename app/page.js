@@ -477,9 +477,9 @@ export default function Home() {
               }}
               className="mx-auto max-w-[900px] text-[clamp(2.85rem,6.6vw,5.7rem)] font-semibold leading-[0.98] tracking-[-0.075em] text-slate-950"
             >
-              Your team's work,
+              All tasks and projects,
               <span className="block text-blue-600">
-                in one clear place.
+                in one place.
               </span>
             </motion.h1>
 
