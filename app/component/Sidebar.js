@@ -52,7 +52,10 @@ const Sidebar = ({ active }) => {
   };
 
   const userName = session?.user?.name || "User";
-
+const profileImage =
+  session?.user?.avatarUrl ||
+  session?.user?.image ||
+  null;
   const initials = userName
     .trim()
     .split(/\s+/)
@@ -162,9 +165,9 @@ const Sidebar = ({ active }) => {
           <div className="flex items-center gap-3">
 
             {/* Profile Image / Initials */}
-            {session?.user?.image ? (
+            {profileImage ? (
               <Image
-                src={session.user.image}
+                src={profileImage}
                 alt="Profile"
                 width={42}
                 height={42}
