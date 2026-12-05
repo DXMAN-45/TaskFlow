@@ -629,9 +629,7 @@ export default function TeamPage() {
         <header className="flex min-h-[76px] items-center justify-between border-b border-slate-200 bg-white px-4 sm:px-7 lg:px-9">
           <div className="min-w-0">
             <p className="text-xs font-medium text-slate-400">
-               {workspace && (
-                {workspace.name}
-            )} / Team
+               {workspace && {workspace.name}} / Team
             </p>
 
             <h1 className="mt-1 truncate text-lg font-bold text-slate-900 sm:text-xl">
