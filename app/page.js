@@ -211,22 +211,30 @@ function ProductPreview({ reduceMotion }) {
       {/* Soft background glow */}
       <div className="absolute -inset-x-6 -bottom-7 -top-5 -z-10 rounded-[30px] bg-blue-100/50 blur-2xl" />
 
-      {/* Real TaskFlow dashboard screenshot */}
+      {/* Responsive TaskFlow preview */}
       <div className="overflow-hidden rounded-2xl border border-slate-200/90 bg-white shadow-[0_30px_90px_-42px_rgba(15,35,75,0.35)] sm:rounded-[26px]">
-        <Image
-          src="/taskflow-dashboard.png"
-          alt="TaskFlow dashboard showing workspace overview, projects, team members and tasks"
-          width={1800}
-          height={900}
-          priority
-          sizes="(max-width: 1280px) 100vw, 1200px"
-          className="block h-auto w-full"
-        />
+        <picture>
+          {/* Mobile preview */}
+          <source
+            media="(max-width: 639px)"
+            srcSet="/taskflow-dashboard-mobile.png"
+          />
+
+          {/* Desktop preview */}
+          <Image
+            src="/taskflow-dashboard.png"
+            alt="TaskFlow dashboard showing workspace overview, projects, team members and tasks"
+            width={1800}
+            height={900}
+            priority
+            sizes="(max-width: 1280px) 100vw, 1200px"
+            className="block h-auto w-full"
+          />
+        </picture>
       </div>
     </motion.div>
   );
 }
-
 
 function CapabilityItem({ icon: Icon, title, description }) {
   return (
