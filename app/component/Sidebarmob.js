@@ -70,7 +70,7 @@ const profileImage =
       <section>
         {/* Logo */}
         <Link
-          href="/dashboard"
+          href="/"
           aria-label="TaskFlow dashboard"
           className="mx-auto flex h-12 w-12 items-center justify-center rounded-2xl transition-colors hover:bg-white/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-400"
         >
