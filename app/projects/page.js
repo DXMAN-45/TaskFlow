@@ -735,6 +735,7 @@ const [discussionError, setDiscussionError] = useState("");
     })();
     return () => { active = false; };
   }, [refreshData]);
+
 // FETCH PROJECT DISCUSSION
 useEffect(() => {
   if (
@@ -746,13 +747,25 @@ useEffect(() => {
   }
 
   let active = true;
+  let isFetching = false;
+  let isInitialLoad = true;
+
+  setDiscussionMessages([]);
 
   const fetchDiscussion = async () => {
-    try {
+    if (!active || isFetching) return;
+
+    isFetching = true;
+
+    const initialLoad = isInitialLoad;
+
+    if (initialLoad) {
       setDiscussionLoading(true);
       setDiscussionError("");
-      setDiscussionMessages([]);
+      isInitialLoad = false;
+    }
 
+    try {
       const response = await fetch(
         `/api/projects/${selectedProject.id}/discussion`,
         { cache: "no-store" }
@@ -767,29 +780,57 @@ useEffect(() => {
       }
 
       if (active) {
-        setDiscussionMessages(
-          Array.isArray(data.messages) ? data.messages : []
-        );
+        const incomingMessages = Array.isArray(data.messages)
+          ? data.messages
+          : [];
+
+        setDiscussionMessages((previous) => {
+          const messagesMap = new Map(
+            previous.map((message) => [message.id, message])
+          );
+
+          incomingMessages.forEach((message) => {
+            messagesMap.set(message.id, message);
+          });
+
+          return Array.from(messagesMap.values())
+            .sort(
+              (a, b) =>
+                new Date(a.createdAt) - new Date(b.createdAt)
+            )
+            .slice(-100);
+        });
       }
     } catch (error) {
-      if (active) {
+      if (active && initialLoad) {
         setDiscussionError(
           error.message || "Unable to load discussion."
         );
       }
     } finally {
-      if (active) {
+      isFetching = false;
+
+      if (active && initialLoad) {
         setDiscussionLoading(false);
       }
     }
   };
 
+  // Initial fetch
   fetchDiscussion();
+
+  // Check for new messages every 3 seconds
+  const intervalId = window.setInterval(
+    fetchDiscussion,
+    3000
+  );
 
   return () => {
     active = false;
+    window.clearInterval(intervalId);
   };
 }, [showDetailsModal, activeProjectTab, selectedProject?.id]);
+
   const activeProjectsList = projects.filter(
     (project) => !project.archived
   );
