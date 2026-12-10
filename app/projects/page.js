@@ -536,6 +536,12 @@ export default function ProjectsPage() {
   const [editingTaskId, setEditingTaskId] = useState(null);
   const [showDetailsModal, setShowDetailsModal] = useState(false);
   const [activeProjectTab, setActiveProjectTab] = useState("overview");
+ 
+const [discussionMessages, setDiscussionMessages] = useState([]);
+const [discussionInput, setDiscussionInput] = useState("");
+const [discussionLoading, setDiscussionLoading] = useState(false);
+const [discussionSending, setDiscussionSending] = useState(false);
+const [discussionError, setDiscussionError] = useState("");
   
   const [selectedProject, setSelectedProject] = useState(null);
   const [openMenu, setOpenMenu] = useState(null);
@@ -729,11 +735,108 @@ export default function ProjectsPage() {
     })();
     return () => { active = false; };
   }, [refreshData]);
+// FETCH PROJECT DISCUSSION
+useEffect(() => {
+  if (
+    !showDetailsModal ||
+    activeProjectTab !== "discussion" ||
+    !selectedProject?.id
+  ) {
+    return;
+  }
 
+  let active = true;
+
+  const fetchDiscussion = async () => {
+    try {
+      setDiscussionLoading(true);
+      setDiscussionError("");
+      setDiscussionMessages([]);
+
+      const response = await fetch(
+        `/api/projects/${selectedProject.id}/discussion`,
+        { cache: "no-store" }
+      );
+
+      const data = await response.json();
+
+      if (!response.ok) {
+        throw new Error(
+          data.message || "Unable to load discussion."
+        );
+      }
+
+      if (active) {
+        setDiscussionMessages(
+          Array.isArray(data.messages) ? data.messages : []
+        );
+      }
+    } catch (error) {
+      if (active) {
+        setDiscussionError(
+          error.message || "Unable to load discussion."
+        );
+      }
+    } finally {
+      if (active) {
+        setDiscussionLoading(false);
+      }
+    }
+  };
+
+  fetchDiscussion();
+
+  return () => {
+    active = false;
+  };
+}, [showDetailsModal, activeProjectTab, selectedProject?.id]);
   const activeProjectsList = projects.filter(
     (project) => !project.archived
   );
+// SEND PROJECT DISCUSSION MESSAGE
+const handleSendDiscussionMessage = async (event) => {
+  event.preventDefault();
 
+  const message = discussionInput.trim();
+
+  if (!message || !selectedProject?.id || discussionSending) {
+    return;
+  }
+
+  try {
+    setDiscussionSending(true);
+
+    const response = await fetch(
+      `/api/projects/${selectedProject.id}/discussion`,
+      {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({ message }),
+      }
+    );
+
+    const data = await response.json();
+
+    if (!response.ok) {
+      throw new Error(data.message || "Unable to send message.");
+    }
+
+    if (data.discussion) {
+      setDiscussionMessages((previous) => [
+        ...previous,
+        data.discussion,
+      ]);
+    }
+
+    setDiscussionInput("");
+  } catch (error) {
+    notify(error.message || "Unable to send message.");
+  } finally {
+    setDiscussionSending(false);
+  }
+};
   const totalProjects = activeProjectsList.length;
 
   const activeProjects = activeProjectsList.filter(
@@ -2410,22 +2513,129 @@ archiveActionLoading={archiveActionProjectId === project.id}
                     </p>
                   </div>
 
-                  <div className="flex min-h-[320px] flex-col items-center justify-center rounded-2xl border border-dashed border-slate-200 bg-white px-6 py-12 text-center">
-                    <div className="mb-4 flex h-14 w-14 items-center justify-center rounded-2xl bg-indigo-50 text-indigo-600">
-                      <MessageCircle size={26} />
-                    </div>
+                 <div className="min-h-[320px] rounded-2xl border border-slate-200 bg-white p-4 sm:p-5">
+  {discussionLoading ? (
+    <div className="flex min-h-[280px] items-center justify-center text-sm text-slate-400">
+      Loading discussion...
+    </div>
+  ) : discussionError ? (
+    <div className="flex min-h-[280px] items-center justify-center text-center text-sm text-red-500">
+      {discussionError}
+    </div>
+  ) : discussionMessages.length === 0 ? (
+    <div className="flex min-h-[280px] flex-col items-center justify-center text-center">
+      <div className="mb-4 flex h-14 w-14 items-center justify-center rounded-2xl bg-indigo-50 text-indigo-600">
+        <MessageCircle size={26} />
+      </div>
 
-                    <h5 className="text-base font-bold text-slate-800">
-                      No messages yet
-                    </h5>
+      <h5 className="text-base font-bold text-slate-800">
+        No messages yet
+      </h5>
 
-                    <p className="mt-2 max-w-sm text-sm leading-6 text-slate-400">
-                      Start a conversation with your project team. Messages
-                      and updates will appear here.
-                    </p>
-                  </div>
-                </section>
-              )}
+      <p className="mt-2 max-w-sm text-sm leading-6 text-slate-400">
+        Start a conversation with your project team.
+      </p>
+    </div>
+  ) : (
+    <div className="space-y-4">
+      {discussionMessages.map((item) => {
+        const isOwnMessage =
+          String(item.senderId) === String(currentUser.id);
+
+        const messageDate = item.createdAt
+          ? new Date(item.createdAt)
+          : null;
+
+        return (
+          <div
+            key={item.id}
+            className={`flex ${
+              isOwnMessage ? "justify-end" : "justify-start"
+            }`}
+          >
+            <article
+              className={`max-w-[85%] rounded-2xl px-4 py-3 ${
+                isOwnMessage
+                  ? "bg-indigo-600 text-white"
+                  : "bg-slate-100 text-slate-800"
+              }`}
+            >
+              <div className="mb-1 flex flex-wrap items-center gap-2 text-[11px]">
+                <span className="font-semibold">
+                  {isOwnMessage ? "You" : item.senderName || "Team member"}
+                </span>
+
+                {messageDate &&
+                  !Number.isNaN(messageDate.getTime()) && (
+                    <time
+                      dateTime={messageDate.toISOString()}
+                      className={
+                        isOwnMessage
+                          ? "text-indigo-200"
+                          : "text-slate-400"
+                      }
+                    >
+                      {messageDate.toLocaleString([], {
+                        month: "short",
+                        day: "numeric",
+                        hour: "numeric",
+                        minute: "2-digit",
+                      })}
+                    </time>
+                  )}
+              </div>
+
+              <p className="whitespace-pre-wrap break-words text-sm leading-6">
+                {item.message}
+              </p>
+            </article>
+          </div>
+        );
+      })}
+       </div>
+  )}
+</div>
+
+{/* MESSAGE COMPOSER — INSERT HERE */}
+<form
+  onSubmit={handleSendDiscussionMessage}
+  className="rounded-2xl border border-slate-200 bg-white p-4 sm:p-5"
+>
+  <label
+    htmlFor="project-discussion-message"
+    className="mb-2 block text-sm font-semibold text-slate-700"
+  >
+    Write a message
+  </label>
+
+  <textarea
+    id="project-discussion-message"
+    value={discussionInput}
+    onChange={(event) => setDiscussionInput(event.target.value)}
+    placeholder="Share an update with your project team..."
+    rows={3}
+    maxLength={2000}
+    disabled={discussionSending}
+    className="w-full resize-none rounded-xl border border-slate-200 bg-slate-50 p-3 text-sm text-slate-800 outline-none transition placeholder:text-slate-400 focus:border-indigo-400 focus:bg-white disabled:opacity-60"
+  />
+
+  <div className="mt-3 flex items-center justify-between gap-3">
+    <p className="text-xs text-slate-400">
+      {discussionInput.length}/2000 characters
+    </p>
+
+    <button
+      type="submit"
+      disabled={discussionSending || !discussionInput.trim()}
+      className="inline-flex h-10 items-center justify-center rounded-xl bg-indigo-600 px-5 text-sm font-semibold text-white transition hover:bg-indigo-700 disabled:cursor-not-allowed disabled:opacity-50"
+    >
+      {discussionSending ? "Sending..." : "Send message"}
+    </button>
+  </div>
+</form>
+
+</section>
+)}
             </div>
           </div>
         </div>
