@@ -6,6 +6,7 @@ import { signOut, useSession } from "next-auth/react";
 import React from "react";
 import Image from "next/image";
 import Link from "next/link";
+import { MessageCircle } from "lucide-react";
 
 
 const navigation = [
@@ -15,7 +16,7 @@ const navigation = [
     key: "overview",
     icon: "/sidebar/overview.png",
   },
-   {
+  {
     name: "Workspaces",
     href: "/workspaces",
     key: "workspaces",
@@ -32,6 +33,12 @@ const navigation = [
     href: "/team",
     key: "team",
     icon: "/sidebar/teams.png",
+  },
+  {
+    name: "Global Chat",
+    href: "/chat",
+    key: "chat",
+    iconComponent: MessageCircle,
   },
   {
     name: "Projects",
@@ -52,10 +59,10 @@ const Sidebar = ({ active }) => {
   };
 
   const userName = session?.user?.name || "User";
-const profileImage =
-  session?.user?.avatarUrl ||
-  session?.user?.image ||
-  null;
+  const profileImage =
+    session?.user?.avatarUrl ||
+    session?.user?.image ||
+    null;
   const initials = userName
     .trim()
     .split(/\s+/)
@@ -67,8 +74,8 @@ const profileImage =
   return (
     <aside className="sticky top-0 hidden h-screen w-[250px] shrink-0 flex-col justify-between border-r border-slate-800 bg-[#0F172A] p-4 text-white lg:flex xl:w-[270px]">
 
-      {/* Top Section */}
-      <div>
+     {/* Scrollable Top Section */}
+<div className="min-h-0 flex-1 overflow-y-auto pr-1 scrollbar-hide">
 
         {/* Logo */}
         <Link
@@ -102,17 +109,17 @@ const profileImage =
 
             {navigation.map((item) => {
               const isActive = active === item.key;
+              const Icon = item.iconComponent;
 
               return (
                 <li key={item.key}>
                   <Link
                     href={item.href}
                     aria-current={isActive ? "page" : undefined}
-                    className={`group relative flex items-center gap-3 overflow-hidden rounded-xl px-3 py-3 text-sm font-semibold transition-all duration-200 ${
-                      isActive
+                    className={`group relative flex items-center gap-3 overflow-hidden rounded-xl px-3 py-3 text-sm font-semibold transition-all duration-200 ${isActive
                         ? "bg-gradient-to-r from-blue-600/25 to-cyan-500/10 text-white shadow-inner shadow-blue-500/10"
                         : "text-slate-400 hover:bg-white/5 hover:text-white"
-                    }`}
+                      }`}
                   >
 
                     {/* Active Indicator */}
@@ -121,23 +128,33 @@ const profileImage =
                     )}
 
                     <span
-                      className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-lg transition-colors ${
-                        isActive
+                      className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-lg transition-colors ${isActive
                           ? "bg-blue-500/20"
                           : "bg-white/5 group-hover:bg-white/10"
-                      }`}
-                    >
-                      <Image
-                        src={item.icon}
-                        alt=""
-                        width={21}
-                        height={21}
-                        className={`object-contain transition-all ${
-                          isActive
-                            ? "invert"
-                            : "invert opacity-60 group-hover:opacity-100"
                         }`}
-                      />
+                    >
+                      {Icon ? (
+                        <Icon
+                          size={21}
+                          strokeWidth={2}
+                          className={`transition-all ${isActive
+                              ? "text-white"
+                              : "text-slate-400 group-hover:text-white"
+                            }`}
+                          aria-hidden="true"
+                        />
+                      ) : (
+                        <Image
+                          src={item.icon}
+                          alt=""
+                          width={21}
+                          height={21}
+                          className={`object-contain transition-all ${isActive
+                              ? "invert"
+                              : "invert opacity-60 group-hover:opacity-100"
+                            }`}
+                        />
+                      )}
                     </span>
 
                     <span>{item.name}</span>
@@ -156,8 +173,8 @@ const profileImage =
 
       </div>
 
-      {/* Bottom Section */}
-      <div className="flex flex-col gap-4">
+    {/* Fixed Bottom Section */}
+<div className="shrink-0 flex flex-col gap-4">
 
         {/* User Profile */}
         <div className="group relative rounded-2xl border border-white/10 bg-white/[0.04] p-3 transition-colors hover:bg-white/[0.07]">

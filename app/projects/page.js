@@ -749,6 +749,7 @@ useEffect(() => {
   let active = true;
   let isFetching = false;
   let isInitialLoad = true;
+  let latestMessageId = null;
 
   setDiscussionMessages([]);
 
@@ -766,10 +767,13 @@ useEffect(() => {
     }
 
     try {
-      const response = await fetch(
-        `/api/projects/${selectedProject.id}/discussion`,
-        { cache: "no-store" }
-      );
+     const discussionUrl = latestMessageId
+  ? `/api/projects/${selectedProject.id}/discussion?after=${latestMessageId}`
+  : `/api/projects/${selectedProject.id}/discussion`;
+
+const response = await fetch(discussionUrl, {
+  cache: "no-store",
+});
 
       const data = await response.json();
 
@@ -783,7 +787,10 @@ useEffect(() => {
         const incomingMessages = Array.isArray(data.messages)
           ? data.messages
           : [];
-
+if (incomingMessages.length > 0) {
+  latestMessageId =
+    incomingMessages[incomingMessages.length - 1].id;
+}
         setDiscussionMessages((previous) => {
           const messagesMap = new Map(
             previous.map((message) => [message.id, message])
@@ -2554,7 +2561,7 @@ archiveActionLoading={archiveActionProjectId === project.id}
                     </p>
                   </div>
 
-                 <div className="min-h-[320px] rounded-2xl border border-slate-200 bg-white p-4 sm:p-5">
+                 <div className="min-h-[320px] max-h-[420px] overflow-y-auto overscroll-contain rounded-2xl border border-slate-200 bg-white p-4 sm:p-5">
   {discussionLoading ? (
     <div className="flex min-h-[280px] items-center justify-center text-sm text-slate-400">
       Loading discussion...
@@ -2649,16 +2656,25 @@ archiveActionLoading={archiveActionProjectId === project.id}
     Write a message
   </label>
 
-  <textarea
-    id="project-discussion-message"
-    value={discussionInput}
-    onChange={(event) => setDiscussionInput(event.target.value)}
-    placeholder="Share an update with your project team..."
-    rows={3}
-    maxLength={2000}
-    disabled={discussionSending}
-    className="w-full resize-none rounded-xl border border-slate-200 bg-slate-50 p-3 text-sm text-slate-800 outline-none transition placeholder:text-slate-400 focus:border-indigo-400 focus:bg-white disabled:opacity-60"
-  />
+<textarea
+  id="project-discussion-message"
+  value={discussionInput}
+  onChange={(event) => setDiscussionInput(event.target.value)}
+  onKeyDown={(event) => {
+    if (event.key === "Enter" && !event.shiftKey) {
+      event.preventDefault();
+
+      if (discussionInput.trim() && !discussionSending) {
+        handleSendDiscussionMessage(event);
+      }
+    }
+  }}
+  placeholder="Share an update with your project team..."
+  rows={3}
+  maxLength={2000}
+  disabled={discussionSending}
+  className="w-full resize-none rounded-xl border border-slate-200 bg-slate-50 p-3 text-sm text-slate-800 outline-none transition placeholder:text-slate-400 focus:border-indigo-400 focus:bg-white disabled:opacity-60"
+/>
 
   <div className="mt-3 flex items-center justify-between gap-3">
     <p className="text-xs text-slate-400">

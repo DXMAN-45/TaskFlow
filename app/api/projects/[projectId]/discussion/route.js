@@ -109,6 +109,7 @@ async function getDiscussionContext(params) {
 // GET: FETCH PROJECT MESSAGES
 // ============================================
 
+
 export async function GET(request, { params }) {
   try {
     const context = await getDiscussionContext(params);
@@ -118,17 +119,63 @@ export async function GET(request, { params }) {
     }
 
     const { db, project } = context;
+    const collection = db.collection("projectMessages");
 
-    const messages = await db
-      .collection("projectMessages")
-      .find({
-        projectId: project._id,
-      })
-      .sort({ createdAt: -1 })
-      .limit(100)
-      .toArray();
+    const afterId = new URL(request.url).searchParams.get("after");
 
-    messages.reverse();
+    let messages;
+
+    if (afterId) {
+      // Validate the cursor ID
+      if (!/^[0-9a-fA-F]{24}$/.test(afterId)) {
+        return NextResponse.json(
+          { message: "Invalid discussion cursor." },
+          { status: 400 }
+        );
+      }
+
+      const lastMessage = await collection.findOne({
+  _id: new ObjectId(afterId),
+  projectId: project._id,
+  workspaceId: context.workspaceId,
+});
+
+      if (!lastMessage) {
+        return NextResponse.json(
+          { message: "Discussion cursor not found." },
+          { status: 404 }
+        );
+      }
+
+      // Fetch only messages newer than the cursor
+      messages = await collection
+        .find({
+          projectId: project._id,
+          workspaceId: context.workspaceId,
+          $or: [
+            { createdAt: { $gt: lastMessage.createdAt } },
+            {
+              createdAt: lastMessage.createdAt,
+              _id: { $gt: lastMessage._id },
+            },
+          ],
+        })
+        .sort({ createdAt: 1, _id: 1 })
+        .limit(100)
+        .toArray();
+    } else {
+      // Initial load: fetch the latest 100 messages
+      messages = await collection
+        .find({
+          projectId: project._id,
+          workspaceId: context.workspaceId,
+        })
+        .sort({ createdAt: -1, _id: -1 })
+        .limit(100)
+        .toArray();
+
+      messages.reverse();
+    }
 
     const formattedMessages = messages.map((message) => ({
       id: message._id.toString(),
@@ -152,6 +199,7 @@ export async function GET(request, { params }) {
     );
   }
 }
+
 
 // ============================================
 // POST: SEND PROJECT MESSAGE
