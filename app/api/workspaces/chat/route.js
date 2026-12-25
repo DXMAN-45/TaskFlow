@@ -5,7 +5,7 @@ import { ObjectId } from "mongodb";
 import clientPromise from "../../../../lib/mongodb";
 import { getCurrentUser } from "../../../../lib/auth";
 import { ensureDefaultWorkspace } from "../../../../lib/workspace";
-import ablyChat from "../../../../lib/ably-server";
+import ablyChat, { ablyRealtime } from "../../../../lib/ably-server";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -116,6 +116,7 @@ export async function GET() {
             senderId: message.senderId.toString(),
             senderName: message.senderName,
             message: message.message,
+            readBy: (message.readBy || []).map((id) => id.toString()),
             createdAt: message.createdAt,
         }));
 
@@ -185,6 +186,7 @@ export async function POST(request) {
             senderId: userId,
             senderName: user.name || user.email || "Team member",
             message: messageText,
+            readBy: [userId],
             createdAt: new Date(),
         };
 
@@ -240,6 +242,113 @@ export async function POST(request) {
 
         return NextResponse.json(
             { message: "Unable to send workspace message." },
+            { status: 500 }
+        );
+    }
+}
+
+/* ============================================
+   PATCH: MARK MESSAGES AS READ
+============================================ */
+
+export async function PATCH(request) {
+    try {
+        const context = await getWorkspaceChatContext();
+
+        if (context.error) {
+            return context.error;
+        }
+
+        const { db, userId, workspaceId } = context;
+        const body = await request.json();
+
+        if (
+            !Array.isArray(body.messageIds) ||
+            body.messageIds.length === 0 ||
+            body.messageIds.length > MESSAGE_LIMIT
+        ) {
+            return NextResponse.json(
+                { message: "Valid message IDs are required." },
+                { status: 400 }
+            );
+        }
+
+        const validIds = body.messageIds.filter(
+            (id) => typeof id === "string" && ObjectId.isValid(id)
+        );
+
+        if (validIds.length !== body.messageIds.length) {
+            return NextResponse.json(
+                { message: "One or more message IDs are invalid." },
+                { status: 400 }
+            );
+        }
+
+        const messageObjectIds = validIds.map(
+            (id) => new ObjectId(id)
+        );
+
+        
+const messagesCollection = db.collection("workspaceMessages");
+
+// Find only messages this user has not read yet.
+const newlyReadMessages = await messagesCollection
+    .find({
+        _id: { $in: messageObjectIds },
+        workspaceId,
+        senderId: { $ne: userId },
+        readBy: { $ne: userId },
+    })
+    .project({ _id: 1 })
+    .toArray();
+
+const readMessageIds = newlyReadMessages.map(
+    (message) => message._id.toString()
+);
+
+if (readMessageIds.length > 0) {
+    // Save read status in MongoDB first.
+    await messagesCollection.updateMany(
+        {
+            _id: { $in: newlyReadMessages.map((message) => message._id) },
+            workspaceId,
+        },
+        {
+            $addToSet: {
+                readBy: userId,
+            },
+        }
+    );
+
+    // Broadcast the receipt through Ably.
+    try {
+        const roomName =
+            `workspace:${workspaceId.toString()}:global-chat`;
+
+        const receiptsChannelName = `${roomName}:receipts`;
+
+        const channel = ablyRealtime.channels.get(receiptsChannelName);
+
+        await channel.publish("messages.read", {
+            messageIds: readMessageIds,
+            readerId: userId.toString(),
+            readerName: user.name || user.email || "Team member",
+        });
+    } catch (ablyError) {
+        console.error("Ably read receipt publishing error:", ablyError);
+    }
+}
+        return NextResponse.json({
+            message: "Read receipts updated.",
+            readMessageIds: updatedMessages.map(
+                (message) => message._id.toString()
+            ),
+        });
+    } catch (error) {
+        console.error("PATCH workspace chat error:", error);
+
+        return NextResponse.json(
+            { message: "Unable to update read receipts." },
             { status: 500 }
         );
     }

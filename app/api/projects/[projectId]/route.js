@@ -36,6 +36,7 @@ const editableFields = [
   "deadline",
   "archived",
   "memberIds",
+  "memberRole",
 ];
 
 // ============================================
@@ -157,24 +158,42 @@ if (
 ) {
   return "Duplicate project members are not allowed.";
 }
+if ("memberRole" in body) {
+  if (Object.keys(body).length !== 1) {
+    return "Role updates must be sent separately.";
+  }
+
+  if (
+    !body.memberRole ||
+    typeof body.memberRole !== "object" ||
+    Array.isArray(body.memberRole) ||
+    typeof body.memberRole.userId !== "string" ||
+    !ObjectId.isValid(body.memberRole.userId) ||
+    !["admin", "member"].includes(body.memberRole.role)
+  ) {
+    return "Invalid project member role update.";
+  }
+}
   return null;
 }
+
 async function buildUpdatedProjectMembers({
   db,
   project,
   workspaceId,
   memberIds,
+  currentRole,
 }) {
   const ownerId = project.ownerId.toString();
 
-  // The owner is always retained, regardless of the submitted list.
-const selectedIds = [
-  ...new Set(
-    memberIds
-      .map((id) => id.toLowerCase())
-      .filter((id) => id !== ownerId.toLowerCase())
-  ),
-];
+  // The owner is always retained.
+  const selectedIds = [
+    ...new Set(
+      memberIds
+        .map((id) => id.toLowerCase())
+        .filter((id) => id !== ownerId.toLowerCase())
+    ),
+  ];
 
   const selectedObjectIds = selectedIds.map(
     (id) => new ObjectId(id)
@@ -193,6 +212,7 @@ const selectedIds = [
     return {
       error:
         "One or more selected users are not members of this workspace.",
+      status: 400,
     };
   }
 
@@ -210,16 +230,29 @@ const selectedIds = [
   const selectedIdSet = new Set(selectedIds);
 
   // Identify members being removed.
-  const removedIds = existingMembers
-    .filter(
-      (member) =>
-        member.userId.toString() !== ownerId &&
-        !selectedIdSet.has(member.userId.toString())
-    )
-    .map((member) => member.userId.toString());
+  const removedMembers = existingMembers.filter(
+    (member) =>
+      member.userId.toString() !== ownerId &&
+      !selectedIdSet.has(member.userId.toString())
+  );
 
-  // Do not remove anyone who still has tasks assigned to them.
-  if (removedIds.length > 0) {
+  // Admins cannot remove other admins.
+  if (
+    currentRole === "admin" &&
+    removedMembers.some((member) => member.role === "admin")
+  ) {
+    return {
+      error: "Admins cannot remove other project admins.",
+      status: 403,
+    };
+  }
+
+  // Do not remove anyone who still has assigned tasks.
+  if (removedMembers.length > 0) {
+    const removedIds = removedMembers.map((member) =>
+      member.userId.toString()
+    );
+
     const removedObjectIds = removedIds.map(
       (id) => new ObjectId(id)
     );
@@ -247,7 +280,7 @@ const selectedIds = [
     }
   }
 
-  // Preserve the owner's existing member record and role.
+  // Preserve the owner.
   let ownerMember = existingMemberMap.get(ownerId);
 
   if (!ownerMember) {
@@ -274,12 +307,12 @@ const selectedIds = [
       const id = workspaceMember.userId.toString();
       const existingMember = existingMemberMap.get(id);
 
-      // Keep existing project roles and joined dates.
+      // Preserve existing roles and joined dates.
       if (existingMember) {
         return existingMember;
       }
 
-      // Newly added members start with the member role.
+      // Newly added members always start as members.
       return {
         userId: workspaceMember.userId,
         name: workspaceMember.name || "Workspace member",
@@ -293,6 +326,7 @@ const selectedIds = [
     members: updatedMembers,
   };
 }
+
 // ============================================
 // ACTIVE WORKSPACE
 // ============================================
@@ -484,17 +518,98 @@ export async function PATCH(request, { params }) {
         { status: 400 }
       );
     }
+// Handle project member role updates separately.
+if ("memberRole" in body) {
+  const { userId, role: newRole } = body.memberRole;
 
+  const targetUserId = new ObjectId(userId);
+
+  // The project owner cannot have their role changed.
+  if (targetUserId.equals(project.ownerId)) {
+    return NextResponse.json(
+      { message: "The project owner's role cannot be changed." },
+      { status: 400 }
+    );
+  }
+
+  const targetMember = (project.members || []).find(
+    (member) => member.userId.toString() === userId
+  );
+
+  if (!targetMember) {
+    return NextResponse.json(
+      { message: "This user is not a member of the project." },
+      { status: 404 }
+    );
+  }
+
+  // Only the project owner can change another admin's role.
+  if (role === "admin" && targetMember.role === "admin") {
+    return NextResponse.json(
+      { message: "Only the project owner can change another admin's role." },
+      { status: 403 }
+    );
+  }
+
+  if (targetMember.role === newRole) {
+    return NextResponse.json(
+      { message: "The member already has this role." },
+      { status: 400 }
+    );
+  }
+
+  const result = await db.collection("projects").updateOne(
+    {
+      _id: project._id,
+      workspaceId,
+      "members.userId": targetUserId,
+    },
+    {
+      $set: {
+        "members.$[member].role": newRole,
+        updatedAt: new Date(),
+      },
+    },
+    {
+      arrayFilters: [
+        {
+          "member.userId": targetUserId,
+        },
+      ],
+    }
+  );
+
+  if (result.modifiedCount !== 1) {
+    return NextResponse.json(
+      { message: "Unable to update the member's role." },
+      { status: 409 }
+    );
+  }
+
+  const updatedProject = await db.collection("projects").findOne({
+    _id: project._id,
+    workspaceId,
+  });
+
+  return NextResponse.json(
+    {
+      message: "Project member role updated successfully.",
+      project: updatedProject,
+    },
+    { status: 200 }
+  );
+}
 const updates = {};
 
 // Handle project membership separately.
 if ("memberIds" in body) {
   const membershipResult = await buildUpdatedProjectMembers({
-    db,
-    project,
-    workspaceId,
-    memberIds: body.memberIds,
-  });
+  db,
+  project,
+  workspaceId,
+  memberIds: body.memberIds,
+  currentRole: role,
+});
 
   if (membershipResult.error) {
     return NextResponse.json(
