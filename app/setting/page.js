@@ -1,4 +1,3 @@
-
 import { getServerSession } from "next-auth";
 import { authOptions } from "@/lib/authOptions";
 import { redirect } from "next/navigation";
@@ -7,6 +6,7 @@ import Sidebarmob from "../component/Sidebarmob";
 import clientPromise from "@/lib/mongodb";
 import { ObjectId } from "mongodb";
 import ProfileSettings from "../component/settings/ProfileSettings";
+import SubscriptionSettings from "../component/settings/SubscriptionSettings";
 
 export default async function SettingsPage() {
   const session = await getServerSession(authOptions);
@@ -30,6 +30,7 @@ const user = await db.collection("users").findOne(
       googleId: 1,
       githubId: 1,
       githubUsername: 1,
+      subscription: 1,
     },
   }
 );
@@ -81,6 +82,18 @@ const user = await db.collection("users").findOne(
   avatarUrl={user.avatarUrl || null}
   providerImage={user.image || null}
   userId={session.user.id}
+/>
+
+{/* Subscription Settings */}
+<SubscriptionSettings
+  userName={
+    user.name ||
+    user.username ||
+    session.user.name ||
+    ""
+  }
+  userEmail={user.email || session.user.email || ""}
+  subscription={user.subscription || null}
 />
 
           {/* Connected Accounts */}

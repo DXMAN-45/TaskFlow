@@ -253,7 +253,15 @@ function CapabilityItem({ icon: Icon, title, description }) {
   );
 }
 
-function PlanCard({ name, description, points, featured = false }) {
+
+function PlanCard({
+  name,
+  description,
+  price,
+  billing,
+  points,
+  featured = false,
+}) {
   return (
     <article
       className={`rounded-2xl border p-5 sm:p-6 ${
@@ -267,16 +275,27 @@ function PlanCard({ name, description, points, featured = false }) {
           {name}
         </h3>
 
-        {featured ? (
+        {featured && (
           <span className="rounded-full bg-blue-100 px-2.5 py-1 text-[9px] font-bold uppercase tracking-[0.1em] text-blue-700">
-            More room
+            Best value
           </span>
-        ) : null}
+        )}
       </div>
 
-      <p className="mt-2 text-xs leading-5 text-slate-500">{description}</p>
+      <p className="mt-2 text-xs leading-5 text-slate-500">
+        {description}
+      </p>
 
-      <ul className="mt-5 space-y-3">
+      <div className="mt-5">
+        <div className="flex items-baseline gap-1">
+          <span className="text-3xl font-bold tracking-tight text-slate-950">
+            {price}
+          </span>
+          <span className="text-xs text-slate-500">{billing}</span>
+        </div>
+      </div>
+
+      <ul className="mt-6 space-y-3">
         {points.map((point) => (
           <li
             key={point}
@@ -294,6 +313,7 @@ function PlanCard({ name, description, points, featured = false }) {
     </article>
   );
 }
+
 
 export default function Home() {
   const reduceMotion = useReducedMotion();
@@ -436,56 +456,69 @@ export default function Home() {
         </div>
       </section>
 
-      {/* PRICING */}
-      <section
-        id="pricing"
-        aria-labelledby="pricing-heading"
-        className="scroll-mt-28 border-t border-slate-200/80 bg-[#f7f9fc] px-5 py-16 sm:px-8 sm:py-20 lg:px-12"
+   
+{/* PRICING */}
+<section
+  id="pricing"
+  aria-labelledby="pricing-heading"
+  className="scroll-mt-28 border-t border-slate-200/80 bg-[#f7f9fc] px-5 py-16 sm:px-8 sm:py-20 lg:px-12"
+>
+  <div className="mx-auto grid max-w-6xl gap-9 lg:grid-cols-[0.8fr_1.2fr] lg:items-center lg:gap-16">
+    <Reveal>
+      <p className="text-[10px] font-bold uppercase tracking-[0.18em] text-blue-600">
+        Plans that leave room to grow
+      </p>
+
+      <h2
+        id="pricing-heading"
+        className="mt-3 max-w-md text-3xl font-semibold leading-tight tracking-[-0.055em] text-slate-950 sm:text-4xl"
       >
-        <div className="mx-auto grid max-w-6xl gap-9 lg:grid-cols-[0.8fr_1.2fr] lg:items-center lg:gap-16">
-          <Reveal>
-            <p className="text-[10px] font-bold uppercase tracking-[0.18em] text-blue-600">
-              Plans that leave room to grow
-            </p>
+        Start with what you need.
+      </h2>
 
-            <h2
-              id="pricing-heading"
-              className="mt-3 max-w-md text-3xl font-semibold leading-tight tracking-[-0.055em] text-slate-950 sm:text-4xl"
-            >
-              Start with what you need.
-            </h2>
+      <p className="mt-4 max-w-md text-sm leading-6 text-slate-500">
+        Start free and upgrade when your team needs more room to grow.
+      </p>
+    </Reveal>
 
-            <p className="mt-4 max-w-md text-sm leading-6 text-slate-500">
-              Choose the workspace capacity that makes sense for your team.
-              See how workspace capacity changes between plans.
-            </p>
-          </Reveal>
+    <div className="grid gap-3 sm:grid-cols-2">
+      <Reveal delay={0.04}>
+        <PlanCard
+          name="Free"
+          description="Everything you need to get started."
+          price="₹0"
+          billing="/ forever"
+          points={[
+            "Up to 4 owned workspaces",
+            "Up to 4 members per workspace",
+            "Core task management features",
+          ]}
+        />
+      </Reveal>
 
-          <div className="grid gap-3 sm:grid-cols-2">
-            <Reveal delay={0.04}>
-              <PlanCard
-                name="Free"
-                description="A practical place to get your team organized."
-                points={["Up to 4 owned workspaces"]}
-              />
-            </Reveal>
+      <Reveal delay={0.1}>
+        <PlanCard
+          name="Pro"
+          description="More room for growing teams."
+          price="₹149"
+          billing="/ month"
+          points={[
+            "Unlimited owned workspaces",
+            "Unlimited workspace members",
+            "All core task management features",
+            "More room to grow your team",
+          ]}
+          featured
+        />
+      </Reveal>
+    </div>
 
-            <Reveal delay={0.1}>
-              <PlanCard
-                name="Pro"
-                description="More room when your workspace needs to grow."
-                points={["No set limit on owned workspaces"]}
-                featured
-              />
-            </Reveal>
-          </div>
+    <p className="text-[11px] leading-5 text-slate-500 lg:col-start-2">
+      Annual Pro subscription: ₹1,499 per year.Save ₹289 annually
+    </p>
+  </div>
+</section>
 
-          <p className="text-[11px] leading-5 text-slate-500 lg:col-start-2">
-            Workspace invitations are currently limited to 4 members per
-            workspace, including the owner.
-          </p>
-        </div>
-      </section>
 
       {/* FINAL CTA */}
       <section
