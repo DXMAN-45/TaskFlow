@@ -152,7 +152,9 @@ export async function POST(request) {
       return NextResponse.json(
         {
           error:
-            "You have reached your Free plan limit of 4 owned workspaces. Upgrade to Pro to create more.",
+            reservation.plan === "free"
+              ? `You have reached your Free plan limit of ${reservation.limit} owned workspaces. Upgrade to Pro to create more.`
+              : "You have reached your workspace limit.",
           code: "WORKSPACE_LIMIT_REACHED",
           plan: reservation.plan,
           limit: reservation.limit,
