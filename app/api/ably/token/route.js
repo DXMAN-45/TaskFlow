@@ -87,7 +87,6 @@ export async function GET() {
 
         capabilities[receiptsChannelName] = [
             "subscribe",
-            "publish",
         ];
 
         // 8. Generate restricted Ably TokenRequest.

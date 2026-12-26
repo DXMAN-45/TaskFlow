@@ -259,7 +259,7 @@ export async function PATCH(request) {
             return context.error;
         }
 
-        const { db, userId, workspaceId } = context;
+        const { db, user, userId, workspaceId } = context;
         const body = await request.json();
 
         if (
@@ -338,12 +338,10 @@ if (readMessageIds.length > 0) {
         console.error("Ably read receipt publishing error:", ablyError);
     }
 }
-        return NextResponse.json({
-            message: "Read receipts updated.",
-            readMessageIds: updatedMessages.map(
-                (message) => message._id.toString()
-            ),
-        });
+      return NextResponse.json({
+    message: "Read receipts updated.",
+    readMessageIds,
+});
     } catch (error) {
         console.error("PATCH workspace chat error:", error);
 
