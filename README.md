@@ -271,6 +271,4 @@ Contributions, suggestions, and bug reports are welcome.
 
 GitHub: [@DXMAN-45](https://github.com/DXMAN-45)
 
-## License
 
-No license file was identified in the repository at the time this README was prepared. Unless a license is added, the repository should not be assumed to grant general reuse or redistribution rights.
