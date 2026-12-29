@@ -8,7 +8,12 @@ import { ObjectId } from "mongodb";
 import ProfileSettings from "../component/settings/ProfileSettings";
 import SubscriptionSettings from "../component/settings/SubscriptionSettings";
 
-export default async function SettingsPage() {
+export default async function SettingsPage({ searchParams }) {
+  const params = await searchParams;
+
+  const googleLink = params?.googleLink;
+  const githubLink = params?.githubLink;
+
   const session = await getServerSession(authOptions);
 
   if (!session?.user?.id) {
@@ -21,17 +26,18 @@ export default async function SettingsPage() {
 const user = await db.collection("users").findOne(
   { _id: new ObjectId(session.user.id) },
   {
-    projection: {
-      name: 1,
-      username: 1,
-      email: 1,
-      image: 1,
-      avatarUrl: 1,
-      googleId: 1,
-      githubId: 1,
-      githubUsername: 1,
-      subscription: 1,
-    },
+   projection: {
+    name: 1,
+    username: 1,
+    email: 1,
+    image: 1,
+    avatarUrl: 1,
+    Id: 1,
+    googleId: 1,
+    githubId: 1,
+    githubUsername: 1,
+    subscription: 1,
+},
   }
 );
 
@@ -39,8 +45,8 @@ const user = await db.collection("users").findOne(
     redirect("/login");
   }
 
-  const googleConnected = Boolean(user.googleId);
-  const githubConnected = Boolean(user.githubId);
+const googleConnected = Boolean(user.googleId);
+const githubConnected = Boolean(user.githubId);
 
   return (
     <div className="flex h-dvh overflow-hidden bg-slate-50">
@@ -95,7 +101,39 @@ const user = await db.collection("users").findOne(
   userEmail={user.email || session.user.email || ""}
   subscription={user.subscription || null}
 />
-
+{googleLink && (
+  <div
+    className={`mb-5 rounded-xl border px-4 py-3 text-sm font-medium ${
+      googleLink === "success"
+        ? "border-emerald-200 bg-emerald-50 text-emerald-700"
+        : "border-red-200 bg-red-50 text-red-700"
+    }`}
+  >
+    {googleLink === "success" && "Google account connected successfully."}
+    {googleLink === "already_linked" && "This Google account is already linked to another TaskFlow account."}
+    {googleLink === "account_conflict" && "A different Google account is already linked to your TaskFlow account."}
+    {googleLink === "not_signed_in" && "Please sign in to TaskFlow before connecting Google."}
+    {googleLink === "config_error" && "Google OAuth configuration is missing. Please contact support."}
+    {googleLink === "invalid_request" && "Google connection request was invalid or expired. Please try again."}
+    {googleLink === "google_error" && "Google authentication failed. Please try again."}
+  </div>
+)}
+{githubLink && (
+  <div
+    className={`mb-5 rounded-xl border px-4 py-3 text-sm font-medium ${
+      githubLink === "success"
+        ? "border-emerald-200 bg-emerald-50 text-emerald-700"
+        : "border-red-200 bg-red-50 text-red-700"
+    }`}
+  >
+    {githubLink === "success" && "GitHub account connected successfully."}
+    {githubLink === "already_linked" && "This GitHub account is already linked to another TaskFlow account."}
+    {githubLink === "account_conflict" && "A different GitHub account is already linked to your TaskFlow account."}
+    {githubLink === "not_signed_in" && "Please sign in to TaskFlow before connecting GitHub."}
+    {githubLink === "invalid_request" && "GitHub connection request was invalid or expired. Please try again."}
+    {githubLink === "github_error" && "GitHub authentication failed. Please try again."}
+  </div>
+)}
           {/* Connected Accounts */}
           <section className="mt-6 overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
 
@@ -127,7 +165,7 @@ const user = await db.collection("users").findOne(
 
             <div className="space-y-4 p-4 sm:p-6">
 
-              {/* Google */}
+              {/*  */}
               <div className="flex flex-col gap-4 rounded-xl border border-slate-200 p-4 transition hover:border-slate-300 hover:shadow-sm sm:flex-row sm:items-center sm:justify-between sm:p-5">
 
                 <div className="flex min-w-0 items-center gap-3">
@@ -164,13 +202,12 @@ const user = await db.collection("users").findOne(
                     {googleConnected ? "Connected" : "Not connected"}
                   </span>
 
-                  <button
-                    type="button"
-                    disabled
-                    className="cursor-not-allowed rounded-lg bg-slate-100 px-4 py-2.5 text-xs font-semibold text-slate-400"
-                  >
-                    Connect Google
-                  </button>
+               <a
+    href="/api/link/google"
+    className="inline-flex items-center justify-center rounded-lg bg-slate-900 px-4 py-2.5 text-xs font-semibold text-white transition hover:bg-slate-700"
+>
+    {googleConnected ? "Reconnect Google" : "Connect Google"}
+</a>
                 </div>
               </div>
 
